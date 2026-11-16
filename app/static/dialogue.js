@@ -47,6 +47,12 @@ function riskFields(prefix, values = {}) {
     .join("");
 }
 
+function riskEvidenceLabel(hit) {
+  if (hit.id === "clinical_assessment") return "需要医生现场评估的症状";
+  if (hit.id === "clinician_priority") return "医生已选择急救协调";
+  return state.data.dialogue_policy.red_flags.find((flag) => flag.id === hit.id)?.label || "待核实的风险线索";
+}
+
 function renderDialogue() {
   const policy = state.data.dialogue_policy;
   if (!policy) return "";
@@ -94,7 +100,7 @@ function renderDialogue() {
     }
     ${!stale && session.status !== "red_flag" ? `<div class="redflag-override"><label class="label" for="instantRedFlag">新发现危险信号</label><div class="dialogue-actions"><select id="instantRedFlag"><option value="">选择需要立即处理的信号</option>${policy.red_flags.map((flag) => `<option value="${flag.id}">${h(flag.label)}</option>`).join("")}</select><button class="button danger-button" data-action="dialogue-redflag">立即停止</button></div></div>` : ""}
     ${stopped ? `<div class="dialogue-stop ${session.status === "red_flag" ? "critical" : ""}"><strong>${session.status === "reviewed" ? "问诊摘要已写入病历" : "停止原因：" + h(reason)}</strong>${session.status === "red_flag" ? '<p>停止常规问诊，立即由现场医护评估并联系当地急救服务。无需等待模型或继续填写普通转诊资料。</p><button class="button danger-button" data-action="run">生成急救协调记录</button>' : ""}</div>` : ""}
-    ${session.red_flags.length ? `<div class="risk-evidence"><strong>触发依据</strong>${session.red_flags.map((hit) => `<p>${h(policy.red_flags.find((flag) => flag.id === hit.id)?.label || "医生已选择急救协调")}<br><small>记录：${h(hit.quote)}</small></p>`).join("")}</div>` : ""}
+    ${session.red_flags.length ? `<div class="risk-evidence"><strong>触发依据</strong>${session.red_flags.map((hit) => `<p>${h(riskEvidenceLabel(hit))}<br><small>记录：${h(hit.quote)}</small></p>`).join("")}</div>` : ""}
     ${scopeBlocked ? '<p class="hint">主诉需由医生重新核实。原话已保留；如录入有误，可修改患者信息后重新开始问诊。</p>' : `<details class="dialogue-facts" ${stopped ? "open" : ""}><summary>已收集信息与未知项（${count}/${fields.length}）</summary><dl>${fields.map(([key, field]) => `<div><dt>${h(field.label)}</dt><dd>${h(session.facts[key]?.status === "known" ? session.facts[key].quote : "未知 / 未确认")}</dd></div>`).join("")}</dl></details>`}
     ${session.summary ? `<details class="dialogue-summary"><summary>查看待复核摘要</summary><pre>${h(session.summary)}</pre></details>` : ""}
     ${session.retrieval_preview?.candidates?.length && session.status !== "red_flag" ? `<details class="dialogue-facts"><summary>本轮检索线索（非诊断）</summary><p>${session.retrieval_preview.candidates.map((c) => h(c.name)).join("、")}</p><p class="hint">仅帮助规划下一问题；最终候选须在医生复核后重新研判。</p></details>` : ""}

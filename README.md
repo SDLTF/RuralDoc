@@ -2,7 +2,7 @@
 
 RuralDoc 面向基层接诊场景，把患者信息、问诊记录、医学证据、诊所资源、真实医院和道路放到同一条工作流程中，帮助医生核实信息、比较去向并记录处置过程。
 
-当前版本为 **v0.2.1 中文版**。主界面采用“地图主线”：左侧比较医院，右侧查看真实道路与路线；病历摘要、证据和来源按需展开。
+当前版本为 **v0.2.2 问诊修正版**。主界面采用“地图主线”：左侧比较医院，右侧查看真实道路与路线；病历摘要、证据和来源按需展开。
 
 ## 当前可以做什么
 
@@ -121,9 +121,10 @@ $testDirectory = Join-Path (Get-Location) ('var/pytest-' + [guid]::NewGuid().ToS
 冻结包包含源码、文件清单和 SHA-256 校验值，可通过以下命令重新生成到新的输出目录：
 
 ```bash
-python scripts/freeze_release.py --ref v0.2.1
+python scripts/freeze_release.py --ref v0.2.2
 ```
 
+- [v0.2.2 问诊修正说明](docs/releases/v0.2.2.md)
 - [v0.2.1 中文版说明](docs/releases/v0.2.1.md)
 - [v0.2.0 地图主线版本说明](docs/releases/v0.2.0.md)
 

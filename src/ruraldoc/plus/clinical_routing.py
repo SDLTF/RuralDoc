@@ -162,7 +162,7 @@ def fields_for(session):
         question=(
             primary["contacts"]
             if primary
-            else "症状与饮食、活动、环境或接触有什么关系？"
+            else "最近一次不舒服开始时，你正在做什么？想不起来也没关系。"
         ),
     )
     result["history"] = dict(
@@ -230,6 +230,7 @@ def update_routing(session, text, message_id):
         session["facts"] = {}
         session["active_from"] = message_id
         session["asked"] = {}
+        session["deferred_fields"] = {}
         session["no_progress"] = 0
     changed = updated["specialties"] != previous["specialties"] or correction
     if changed:

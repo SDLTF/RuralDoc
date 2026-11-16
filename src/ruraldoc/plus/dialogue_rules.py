@@ -1,8 +1,9 @@
 """Versioned demonstration policy, separate from the model's stopping decisions."""
 
 import re
+from .interview_language import CHEST_PAIN
 
-RULE_VERSION = "multispecialty-dialogue-2026-11-v1"
+RULE_VERSION = "multispecialty-dialogue-2026-11-v2"
 MAX_ROUNDS = 8
 MAX_NO_PROGRESS = 2
 MAX_ASKS_PER_FIELD = 2
@@ -98,7 +99,7 @@ FIELDS = {
     },
     "contacts": {
         "label": "接触与诱因",
-        "question": "同住者有类似症状吗？近期有没有接触新洗护品、动物或其他可能诱因？",
+        "question": "这次不舒服出现前，你有没有用过新的洗护品？记不清可以直接说。",
     },
     "history": {
         "label": "既往史与特殊情况",
@@ -138,6 +139,11 @@ STOP_RULES = [
         "id": "information_ready",
         "label": "当前问诊信息已可供复核，风险排查完成",
         "action": "生成摘要，等待医生确认写入病历后再研判。",
+    },
+    {
+        "id": "unknowns_preserved",
+        "label": "可询问信息已记录，仍有患者无法回忆的项目",
+        "action": "保留未知回答与原话，停止重复追问，由医生复核。",
     },
     {
         "id": "no_progress",
@@ -240,14 +246,14 @@ def scan_red_flags(text):
         "bleeding": r"呕血|吐血|大量咳血|大量便血|柏油样便",
         "vision": r"突然看不见|突然失明|突发视力丧失",
         "self_harm": r"想自杀|想结束生命|想伤害自己|正在自残|无法保证自己安全",
-        "cardiac": r"(?:胸痛|胸口痛)[^，。；]{0,6}(?:持续不缓解|一直不缓解)|持续不缓解的胸痛",
+        "cardiac": rf"(?:{CHEST_PAIN})[^，。；]{{0,6}}(?:持续不缓解|一直不缓解)|持续不缓解的(?:{CHEST_PAIN})",
     }
     for key, pattern in extra.items():
         hits.extend(
             dict(item, id=key, origin="text_rule") for item in mentions(text, pattern)
         )
     for flag, left, right in (
-        ("cardiac", r"胸痛|胸疼|胸口痛", r"冷汗|大汗|气促|呼吸困难|晕厥"),
+        ("cardiac", CHEST_PAIN, r"冷汗|大汗|气促|呼吸困难|晕厥"),
         ("spinal", r"腰痛|背痛|腰疼|背疼", r"会阴麻木|大小便失禁|双腿无力|尿不出来"),
         ("abdominal", r"腹痛|肚子痛|肚子疼", r"无法排尿|尿不出来|无法排便排气"),
         (
@@ -270,7 +276,7 @@ def scan_red_flags(text):
                 )
             )
     # These symptoms warrant clinician assessment, not an automatic emergency diagnosis.
-    for item in mentions(text, r"咳血|咯血|血尿|尿血|胸痛|胸疼"):
+    for item in mentions(text, r"咳血|咯血|血尿|尿血|" + CHEST_PAIN):
         hits.append(
             dict(item, id="clinical_assessment", severity="urgent", origin="text_rule")
         )

@@ -23,6 +23,7 @@ from .clinical_routing import (
     clinical_text,
 )
 from .specialty_packs import REGISTRY
+from .interview_language import CHEST_PAIN, patient_question, unknown_answer
 from .dialogue_rules import (
     EMERGENCY_MESSAGE,
     FIELDS,
@@ -81,6 +82,10 @@ def build_summary(session):
     for key, definition in fields_for(session).items():
         fact = session["facts"].get(key)
         value = fact["quote"] if fact and fact["status"] == "known" else "未知 / 未确认"
+        if key in session.get("deferred_fields", {}):
+            value += (
+                "（患者表示无法回忆：" + session["deferred_fields"][key]["quote"] + "）"
+            )
         lines.append(definition["label"] + "：" + value)
     clear = all(
         session["safety"].get(key) == "absent"
@@ -110,6 +115,8 @@ def finish(con, session, patient, reason, message, hits=()):
             "clinical_assessment",
             "已停止常规追问：报告的症状需要及时现场评估。请医生核实紧迫程度与检查需求；这里不将其自动判定为急救诊断。",
         )
+        if any(re.search(CHEST_PAIN, hit["quote"]) for hit in hits):
+            message += " 请向患者核实胸口具体不适位置，并完成胸部不适相关风险评估；患者所说的‘心脏疼’先按症状原话记录。"
     session.update(
         status=(
             "red_flag"
@@ -206,6 +213,7 @@ def start(con, patient, mode):
         safety={key: "unasked" for key in risk_ids(route(patient["text"]))},
         red_flags=[],
         asked={},
+        deferred_fields={},
         messages=[],
         current_field="safety",
         pending_turn=None,
@@ -222,6 +230,7 @@ def start(con, patient, mode):
     )
     add_message(session, "user", patient["text"], initial=True)
     session["fields"] = fields_for(session)
+    restore_unknowns(session, previous, patient)
     session["required_risks"] = risk_ids(session["routing"])
     session["suggested_needs"] = suggested_services(session["routing"])
     session["population_guard"] = population_guard(patient)
@@ -296,6 +305,13 @@ def submit(con, session, patient, text, safety):
     question = session["current_field"]
     message = add_message(session, "user", text, answers_field=question, safety=safety)
     changed = update_routing(session, text, message["id"])
+    answered_unknown = (
+        not changed and question in fields_for(session) and unknown_answer(text)
+    )
+    if answered_unknown:
+        fact = dict(status="unknown", quote=text, message_id=message["id"])
+        session["facts"][question] = fact
+        session.setdefault("deferred_fields", {})[question] = dict(fact)
     session["safety"].update(
         {key: value for key, value in safety.items() if key in session["safety"]}
     )
@@ -373,6 +389,7 @@ def submit(con, session, patient, text, safety):
             patient_revision=patient["revision"],
             message_id=message["id"],
             created_at=e.now(),
+            answered_unknown=answered_unknown,
         )
         session["pending_turn"] = turn["id"]
         e.put(con, "dialogue_turn", turn)
@@ -437,9 +454,7 @@ def valid_model_result(raw, session):
             or quote not in messages[source]
         ):
             raise ValueError("fact has no verbatim user evidence")
-        if re.fullmatch(
-            r"[\s，。]*(不知道|不清楚|不记得|没注意|不了解|未知|不确定)[\s，。]*", quote
-        ):
+        if unknown_answer(quote):
             status = "unknown"
         if key == "course" and not course_answered(quote):
             status = "unknown"
@@ -514,12 +529,7 @@ def analyze(session, patient):
                 ):
                     facts[key] = dict(
                         status=(
-                            "unknown"
-                            if re.fullmatch(
-                                r"不知道|不清楚|不记得|未知",
-                                message["text"].strip("。 "),
-                            )
-                            else "known"
+                            "unknown" if unknown_answer(message["text"]) else "known"
                         ),
                         quote=message["text"][:350],
                         message_id=message["id"],
@@ -541,8 +551,10 @@ def analyze(session, patient):
 本轮 fields 定义允许的信息类别及问题，必须按当前主诉和相关科室提取；不要默认皮肤科。known 要求该字段关键内容已得到回答；仍缺关键内容时为 unknown。course 为起病与进展，features_* 为相应方向表现，medications 为用药与过敏，history 为既往史及特殊人群。不得把症状本身当作病程。
 患者否认皮损、纠正主诉、指出问题不相关，不等于已回答病程；例如“没有皮损”不能标为 course=known。
 已知信息可来自多轮；不要把助手问题、检索候选或资料当成患者事实。未提及的字段不输出。仅回答不知道时 status=unknown。患者修正主诉后只能使用本次提供的有效消息。
-根据已有信息选择最值得补问的一个缺失字段 next_field；不得重复选已经 known 的字段。全部齐备可填 null。
-可提供 question，用当前 fields 中对应问题为依据，仅补问尚缺部分，每轮最多两个短问题。检索线索只帮助选择问题，不能作为诊断或引导患者承认症状。
+根据已有信息选择最值得补问的一个缺失字段 next_field；不得重复选已经 known 的字段，也不得追问 deferred_fields 中患者已表示不知道或记不清的项目。有新原话时可更新该项目；已有摘要和旧描述不能用来填补未知。没有可补问项时填 null。
+可提供 question，用当前 fields 中对应问题为依据，每轮只问一个简短、患者能直接回答的问题，优先询问最近一次发作时的具体经历。患者可以回答不知道。检索线索只帮助选择问题，不能作为诊断或引导患者承认症状。
+只问患者观察到的事实，例如‘最近一次不舒服开始时，你正在做什么？’；不要让患者判断医学因果、诱因、相关性，不问‘与熬夜、活动、饮食有什么关系’。根据回答再单独询问当时休息后的变化，不要求患者现在运动或诱发症状来验证。熬夜与疼痛分别记录，不据此推定因果。
+‘心脏疼’是患者的位置描述，具体部位应澄清为胸口哪里不适，不把它当作心源性诊断。不要重复询问已经明确的起病时间、持续时间等信息。
 red_flags 仅列当前患者可能出现的危险信号；否认、假设、问题和他人既往症状不能作为阳性证据。每项仍须提供原话及 message_id。
 只输出JSON：{"facts":{"course":{"status":"known","quote":"患者原话","message_id":"msg_..."}},"next_field":"course","question":"与当前主诉相关的问题","red_flags":[]}。"""
     payload = dict(
@@ -562,7 +574,15 @@ red_flags 仅列当前患者可能出现的危险信号；否认、假设、问�
                         routing=session_scope(session),
                         retrieval_preview=session.get("retrieval_preview", {}),
                         allowed_red_flags=sorted(FLAG_IDS),
-                        known_facts=session["facts"],
+                        known_facts={
+                            k: v
+                            for k, v in session["facts"].items()
+                            if k not in session.get("deferred_fields", {})
+                        },
+                        deferred_fields={
+                            k: v["quote"]
+                            for k, v in session.get("deferred_fields", {}).items()
+                        },
                         user_messages=active_messages(session),
                         last_question_field=session["current_field"],
                     ),
@@ -625,11 +645,67 @@ red_flags 仅列当前患者可能出现的危险信号；否认、假设、问�
             ) from None
 
 
+def restore_unknowns(session, previous, patient):
+    """同一次接诊重开时保留明确的未知回答，不继承旧的风险排除结论。"""
+    sources = []
+    state = patient.get("clinical_state") or {}
+    if (
+        patient["text"].startswith("动态问诊摘要（")
+        and state.get("routing", {}).get("current_complaint")
+        == session["routing"]["current_complaint"]
+    ):
+        sources.append((state, state.get("dialogue_id")))
+    if (
+        previous
+        and previous["initial_text"] == patient["text"]
+        and session_scope(previous)["current_complaint"]
+        == session["routing"]["current_complaint"]
+    ):
+        sources.append((previous, previous["id"]))
+    for source, dialogue_id in sources:
+        for key, fact in source.get("facts", {}).items():
+            if fact.get("status") == "known":
+                session["facts"].pop(key, None)
+                session["deferred_fields"].pop(key, None)
+                continue
+            if key not in session["fields"] or fact.get("status") != "unknown":
+                continue
+            if not unknown_answer(fact.get("quote", "")) and key not in source.get(
+                "deferred_fields", {}
+            ):
+                continue
+            carried = dict(fact, source_dialogue_id=dialogue_id)
+            session["facts"][key] = carried
+            session["deferred_fields"][key] = dict(carried)
+
+
+def merge_facts(session, incoming):
+    """模型不能把无法回忆的回答或更早的摘要改写成已知事实。"""
+    messages = {m["id"]: (i, m) for i, m in enumerate(active_messages(session))}
+    deferred = session.setdefault("deferred_fields", {})
+    for key, fact in incoming.items():
+        held = deferred.get(key)
+        if held:
+            index, message = messages.get(fact.get("message_id"), (-1, {}))
+            old_index = messages.get(held.get("message_id"), (-1, {}))[0]
+            if (
+                index <= old_index
+                or message.get("initial")
+                or message.get("answers_field") == "safety"
+                or fact["status"] != "known"
+                or unknown_answer(fact["quote"])
+            ):
+                continue
+            deferred.pop(key)
+        session["facts"][key] = fact
+
+
 def choose_question(session, proposed):
     missing = [
         key
         for key in fields_for(session)
         if session["facts"].get(key, {}).get("status") != "known"
+        and key not in session.get("deferred_fields", {})
         and session["asked"].get(key, 0) < MAX_ASKS_PER_FIELD
     ]
     return proposed if proposed in missing else (missing[0] if missing else None)
@@ -722,13 +798,17 @@ def run_turn(identifier):
                 for key, value in session["facts"].items()
                 if value["status"] == "known"
             }
-            session["facts"].update(result["facts"])
+            merge_facts(session, result["facts"])
             after = {
                 key
                 for key, value in session["facts"].items()
                 if value["status"] == "known"
             }
-            session["no_progress"] = 0 if after - before else session["no_progress"] + 1
+            session["no_progress"] = (
+                0
+                if after - before or turn.get("answered_unknown")
+                else session["no_progress"] + 1
+            )
             session["model_meta"] = {
                 key: result[key]
                 for key in (
@@ -758,6 +838,14 @@ def run_turn(identifier):
                     "information_ready",
                     "当前问诊信息已可供复核，停止继续追问。这不代表已经确诊；请医生复核摘要、风险与检查需求后再研判。",
                 )
+            elif set(fields).issubset(after | set(session.get("deferred_fields", {}))):
+                finish(
+                    con,
+                    session,
+                    patient,
+                    "unknowns_preserved",
+                    "已保留能够提供的信息，以及患者不知道或记不清的项目。停止重复追问，请医生复核未知项与检查需求。",
+                )
             elif session["rounds"] >= MAX_ROUNDS:
                 finish(
                     con,
@@ -781,9 +869,19 @@ def run_turn(identifier):
                     session,
                     "assistant",
                     (
-                        result.get("question")
-                        if result.get("question") and result["next_field"] == field
-                        else fields[field]["question"]
+                        (
+                            "记不清的部分已保留为未知。"
+                            if turn.get("answered_unknown")
+                            else ""
+                        )
+                        + patient_question(
+                            (
+                                result.get("question")
+                                if result["next_field"] == field
+                                else None
+                            ),
+                            fields[field]["question"],
+                        )
                     ),
                     field=field,
                 )
@@ -851,6 +949,8 @@ def review(con, session, patient, note, risk_review, confirmed_needs=None):
         clinical_state=dict(
             routing=session_scope(session),
             facts=session["facts"],
+            deferred_fields=session.get("deferred_fields", {}),
+            dialogue_id=session["id"],
             text=clinical_text(session),
             revision=patient["revision"] + 1,
         ),

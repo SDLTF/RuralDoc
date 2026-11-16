@@ -9,6 +9,9 @@ from ruraldoc.plus.data import SCENARIOS, RESOURCES, LABELS
 from ruraldoc.plus.specialty_packs import PACKS, CARDS
 from ruraldoc.plus.clinical_routing import route, fields_for
 from ruraldoc.plus.dialogue_rules import FLAG_IDS
+from ruraldoc.plus.dialogue_rules import scan_red_flags
+from ruraldoc.plus.interview_language import patient_question
+from ruraldoc.plus.interview_language import unknown_answer
 
 
 @pytest.fixture
@@ -298,6 +301,111 @@ def test_coughing_blood_requires_assessment_without_false_emergency_diagnosis(cl
     assert session["stop_reason"] == "clinical_assessment"
     assert session["status"] == "needs_review"
     assert view(client, person)["patient"]["urgency"] == "urgent"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "经常熬夜，心脏时不时出现间歇性疼痛",
+        "心脏那边疼",
+        "心口偶尔痛",
+        "胸口有点疼",
+        "左胸时不时刺痛",
+    ],
+)
+def test_colloquial_chest_pain_uses_existing_assessment_gate(client, monkeypatch, text):
+    monkeypatch.setattr(d, "analyze", lambda *args: pytest.fail("胸部不适先由现场评估"))
+    person = create(client, text=text, age=19)
+    session = start(client, person)
+    assert session["routing"]["primary"] == "cardiology"
+    assert "cardiac" in session["required_risks"]
+    assert session["routing"]["current_complaint"] == text
+    assert "具体在胸口哪个位置" in session["fields"]["features_cardiology"]["question"]
+    assert session["status"] == "needs_review"
+    assert session["stop_reason"] == "clinical_assessment"
+    assert view(client, person)["patient"]["urgency"] == "urgent"
+    assert view(client, person)["patient"]["transport"] == "ordinary"
+    assert not session.get("retrieval_preview", {}).get("candidates")
+    assert "核实胸口具体不适位置" in session["messages"][-1]["text"]
+
+
+@pytest.mark.parametrize("text", ["心脏那边疼，伴冷汗。", "心口痛一直不缓解。"])
+def test_colloquial_chest_pain_with_danger_stops_immediately(client, text):
+    session = start(client, create(client, text=text))
+    assert session["status"] == "red_flag"
+    assert session["safety"]["cardiac"] == "present"
+
+
+def test_old_reviewed_summary_keeps_unknown_and_gets_chest_assessment(client):
+    complaint = "经常熬夜，心脏时不时出现间歇性疼痛"
+    person = create(
+        client,
+        age=19,
+        text=(
+            "动态问诊摘要（演示医生已复核）\n当前主诉："
+            + complaint
+            + "\n病程与变化：一周前开始，每次五分钟，最近减少。\n诱因与接触：未知 / 未确认"
+        ),
+    )
+    with e.db(True) as con:
+        saved = e.get(con, "encounter", person["id"])
+        saved["clinical_state"] = dict(
+            routing=dict(status="unconfirmed", current_complaint=complaint),
+            facts={
+                "contacts": dict(
+                    status="unknown", quote="不知道", message_id="synthetic-old-message"
+                )
+            },
+        )
+        e.put(con, "encounter", saved)
+    session = start(client, person)
+    assert session["routing"]["primary"] == "cardiology"
+    assert session["stop_reason"] == "clinical_assessment"
+    assert session["facts"]["contacts"]["quote"] == "不知道"
+    assert session["facts"]["contacts"]["status"] == "unknown"
+    assert session["asked"].get("contacts", 0) == 0
+    assert "cardiac" in session["required_risks"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["没有心脏那边疼。", "以前心口痛。", "我爸爸心口痛。", "不确定是不是心脏那边疼。"],
+)
+def test_denied_past_other_person_or_uncertain_chest_pain_is_not_positive(text):
+    assert "cardiology" not in route(text)["specialties"]
+    assert not any(hit["status"] == "present" for hit in scan_red_flags(text))
+
+
+@pytest.mark.parametrize(
+    "proposed",
+    [
+        "这种心脏部位的间歇性疼痛与熬夜、活动、情绪或饮食等有什么关系？",
+        "你觉得是不是熬夜导致的？",
+        "你认为诱因是什么？",
+        "与运动是否有关？",
+        "最近一次在做什么？后来怎样了？",
+    ],
+)
+def test_abstract_model_question_falls_back_to_concrete_recall(proposed):
+    fallback = "最近一次不舒服开始时，你正在做什么？想不起来也没关系。"
+    assert patient_question(proposed, fallback) == fallback
+
+
+def test_observation_based_followup_is_kept():
+    question = "当时停下来休息后，疼痛有没有变化？"
+    assert patient_question(question, "模板问题？") == question
+
+
+@pytest.mark.parametrize("text", ["不知道，没有注意过。", "我没注意过这个", "没注意过"])
+def test_natural_unknown_answers(text):
+    assert unknown_answer(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["没有", "不知道原因，但走路时明显", "没注意时间，咳嗽已经一周了"]
+)
+def test_unknown_word_does_not_discard_other_observations(text):
+    assert not unknown_answer(text)
 
 
 def test_question_cannot_force_skin_complaint_into_cough_session(client):

@@ -424,10 +424,147 @@ def test_unknown_screen_requires_human_review_not_false_clearance(client, monkey
 def test_two_rounds_without_new_information_stop_loop(client, monkeypatch):
     monkeypatch.setattr(d, "analyze", lambda session, patient: model_facts(session, []))
     session = answer(client, start(client), safety=none_present())
-    session = answer(client, session, "不知道")
+    session = answer(client, session, "嗯")
     assert (
         session["status"] == "needs_review" and session["stop_reason"] == "no_progress"
     )
+
+
+@pytest.mark.parametrize(
+    "reply", ["不知道", "我没注意。", "这个我不清楚", "不记得了", "不知道是否有关"]
+)
+def test_unknown_answer_is_preserved_and_moves_to_another_question(
+    client, monkeypatch, reply
+):
+    def analyze(session, patient):
+        result = model_facts(
+            session, ["skin"] if session["rounds"] == 1 else ["contacts"]
+        )
+        result.update(
+            next_field="contacts", question="症状与熬夜、活动或饮食有什么关系？"
+        )
+        return result
+
+    monkeypatch.setattr(d, "analyze", analyze)
+    session = answer(client, start(client), safety=none_present())
+    assert session["current_field"] == "contacts"
+    assert "有什么关系" not in session["messages"][-1]["text"]
+    session = answer(client, session, reply)
+    assert session["status"] == "active"
+    assert session["current_field"] != "contacts"
+    assert session["facts"]["contacts"]["status"] == "unknown"
+    assert session["facts"]["contacts"]["quote"] == reply
+    assert session["no_progress"] == 0
+    assert "保留为未知" in session["messages"][-1]["text"]
+    session = answer(client, session, "想不起来")
+    assert session["status"] == "active"
+    assert session["current_field"] not in session["deferred_fields"]
+    assert session["facts"]["contacts"]["status"] == "unknown"
+
+
+def test_all_other_fields_known_stops_with_unknowns_for_review(client, monkeypatch):
+    def analyze(session, patient):
+        result = model_facts(
+            session,
+            [k for k in FIELDS if k != "contacts"] if session["rounds"] == 1 else [],
+        )
+        result["next_field"] = "contacts"
+        return result
+
+    monkeypatch.setattr(d, "analyze", analyze)
+    session = answer(client, start(client), safety=none_present())
+    session = answer(client, session, "不知道")
+    assert session["status"] == "needs_review"
+    assert session["stop_reason"] == "unknowns_preserved"
+    assert "患者表示无法回忆：不知道" in session["summary"]
+    assert session["facts"]["contacts"]["status"] == "unknown"
+    assert session["asked"]["contacts"] == 1
+
+
+@pytest.mark.parametrize("review_first", [False, True])
+def test_restart_preserves_unknown_answer_without_reasking(
+    client, monkeypatch, review_first
+):
+    def analyze(session, patient):
+        result = model_facts(session, [])
+        result["next_field"] = "contacts"
+        return result
+
+    monkeypatch.setattr(d, "analyze", analyze)
+    session = answer(client, start(client), safety=none_present())
+    session = answer(client, session, "不知道")
+    session = post(
+        client,
+        f'/dialogues/{session["id"]}/stop',
+        dict(
+            expected_version=session["version"],
+            reason="user_stop",
+            note="模拟医生接管。",
+        ),
+    )
+    if review_first:
+        person = current(client, session)["patient"]
+        session = post(
+            client,
+            f'/dialogues/{session["id"]}/review',
+            dict(
+                expected_version=session["version"],
+                expected_revision=person["revision"],
+                confirmed=True,
+                note="模拟医生复核，保留未知回答。",
+                risk_review=none_present(),
+            ),
+        )
+    restarted = start(client, current(client, session)["patient"])
+    assert "contacts" in restarted["deferred_fields"]
+    assert all(value == "unasked" for value in restarted["safety"].values())
+    restarted = answer(client, restarted, safety=none_present())
+    assert restarted["status"] == "active"
+    assert restarted["current_field"] != "contacts"
+    assert restarted["facts"]["contacts"]["status"] == "unknown"
+
+
+def test_new_observation_can_replace_unknown_but_old_summary_cannot(client):
+    session = start(client)
+    initial = session["messages"][0]
+    unknown = d.add_message(session, "user", "不知道", answers_field="contacts")
+    fact = dict(status="unknown", quote="不知道", message_id=unknown["id"])
+    session["facts"]["contacts"] = fact
+    session["deferred_fields"]["contacts"] = dict(fact)
+    d.merge_facts(
+        session,
+        {
+            "contacts": dict(
+                status="known", quote=initial["text"], message_id=initial["id"]
+            )
+        },
+    )
+    assert session["facts"]["contacts"]["status"] == "unknown"
+    new = d.add_message(
+        session, "user", "刚想起来，前一天用了新的沐浴露。", answers_field="history"
+    )
+    d.merge_facts(
+        session,
+        {"contacts": dict(status="known", quote=new["text"], message_id=new["id"])},
+    )
+    assert session["facts"]["contacts"]["quote"] == new["text"]
+    assert "contacts" not in session["deferred_fields"]
+
+
+def test_chief_complaint_correction_clears_deferred_fields(client, monkeypatch):
+    def analyze(session, patient):
+        result = model_facts(session, [])
+        result["next_field"] = "contacts"
+        return result
+
+    monkeypatch.setattr(d, "analyze", analyze)
+    session = answer(client, start(client), safety=none_present())
+    session = answer(client, session, "不知道")
+    assert session["deferred_fields"]
+    session = answer(client, session, "我说的是咳嗽，没有皮损。", none_present())
+    assert not session["deferred_fields"]
+    assert session["routing"]["primary"] == "respiratory"
+    assert session["retired_facts"][-1]["facts"]["contacts"]["status"] == "unknown"
 
 
 def test_round_limit_stops_even_when_model_suggests_more_questions(client, monkeypatch):
