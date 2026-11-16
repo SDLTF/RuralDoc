@@ -29,3 +29,5 @@ jobs:
         run: node --check app/static/real-geography.js
       - name: 检查动态问诊脚本
         run: node --check app/static/dialogue.js
+      - name: 检查分步导航与草稿恢复
+        run: node --test tests/workflow.test.cjs

@@ -2,7 +2,7 @@ const state = {
   data: null,
   view: null,
   draft: null,
-  tab: "hospitals",
+  tab: "home",
   clinicStep: "record",
   detail: null,
   editingOrigin: false,
@@ -120,7 +120,7 @@ async function refreshData() {
     : '<p class="hint" style="padding:10px">载入场景后建立首份病历。</p>';
 }
 
-async function loadPatient(id) {
+async function loadPatient(id, requestedPage, replace = false) {
   clearTimeout(state.dialoguePoll);
   state.chatDraft = "";
   state.safetyDraft = {};
@@ -128,12 +128,12 @@ async function loadPatient(id) {
   state.draft = { ...state.view.patient };
   state.selectedTarget = state.view.plan?.target_id || null;
   localStorage.setItem("plusPatient", id);
-  state.tab = "hospitals";
-  state.clinicStep = "record";
+  restoreDraft(id, state.view.patient.revision);
+  state.realRouteData = null;
   state.editingOrigin = false;
   $("#historyDialog").close();
   await refreshData();
-  render();
+  navigate(requestedPage && canVisit(requestedPage) ? requestedPage : resumePage(state.view), replace);
   if (busy()) pollRun();
   if (state.view.dialogue?.pending_turn) pollDialogue();
 }
@@ -160,7 +160,7 @@ function loadScenario(id) {
   localStorage.removeItem("plusPatient");
   $("#mobilePatientPicker").value = "";
   document.querySelectorAll(".patient-item.active").forEach((item) => item.classList.remove("active"));
-  render();
+  navigate("intake");
 }
 
 function readPatient() {
@@ -234,6 +234,7 @@ async function savePatient() {
     : await api("/encounters", patient);
   state.view = await api("/encounters/" + result.id);
   state.draft = { ...result };
+  rememberDraft();
   localStorage.setItem("plusPatient", result.id);
   await refreshData();
   return result;
@@ -251,9 +252,7 @@ async function startRun(reuse = false) {
     reuse_rag: reuse,
   });
   state.view.run = run;
-  state.tab = "clinic";
-  state.clinicStep = "review";
-  render();
+  navigate("plan");
   pollRun();
 }
 
@@ -288,19 +287,22 @@ function pollRun() {
 }
 
 function renderPatientContext() {
-  const patient = state.draft;
-  if (!patient) return "";
-  const needs = (patient.needs || []).map((id) => state.data.resources.find((r) => r.id === id)?.name || id);
-  const risk = patient.urgency === "emergency" || state.view?.patient.dialogue_guard?.status === "red_flag";
-  const demographics = patient.age === "" || patient.age == null ? "基本信息待补充" : `${h(patient.sex)} · ${patient.age} 岁`;
-  return `<div class="patient-identity"><strong>${h(patient.name_alias)}</strong><span>${demographics}</span><span class="patient-needs">${needs.length ? "服务需求：" + h(needs.join("、")) : "服务需求待医生确认"}</span></div><div class="patient-context-actions"><button class="text-button ${risk ? "risk-critical" : ""}" data-detail="summary">${risk ? "危险信号 · 请立即由医生接管" : "查看病历摘要 ↗"}</button><button class="text-button" data-nav="clinic" data-edit-patient>编辑接诊</button></div>`;
+  const p = state.draft;
+  if (!p || !FLOW_STEPS.some(([id]) => id === currentPage())) return "";
+  const risk = state.view?.patient.dialogue_guard?.status === "red_flag";
+  return `<div class="patient-identity"><strong>${h(p.name_alias || "新接诊")}</strong><span>${p.age === "" ? "基本信息待补充" : h(p.sex) + " · " + h(p.age) + " 岁"}</span>${risk ? '<span class="risk-critical">危险信号 · 请医生接管</span>' : ""}</div><button class="text-button" data-detail="summary">病历摘要 ↗</button>`;
 }
 
 function renderClinic() {
-  const steps = [["record", "接诊记录"], ["interview", "问诊与补充"], ["review", "研判复核"], ["plan", "处置方案"]];
-  const content = {record: renderPatientEditor, interview: renderDialogue, review: renderRag, plan: renderPlan};
-  const step = content[state.clinicStep] ? state.clinicStep : "record";
-  return `<section class="clinic-workspace"><nav class="clinic-steps" aria-label="接诊步骤">${steps.map(([key, label]) => `<button class="text-button ${step === key ? "active" : ""}" data-step="${key}" aria-current="${step === key ? "step" : "false"}">${label}</button>`).join("")}</nav>${content[step]()}${["interview", "review"].includes(step) ? `<div class="clinic-next"><button class="text-button" data-detail="settings">${state.mode === "fixture" ? "本地检索回放" : "DeepSeek 真实调用"}</button><button class="button primary" data-action="run" ${busy() || dialogueBlocked() ? "disabled" : ""}>${busy() ? "研判进行中…" : "生成研判摘要"}</button>${state.view?.plan ? '<button class="button secondary" data-step="plan">查看处置方案 →</button>' : ""}</div>` : ""}<div class="clinic-footer"><button class="text-button" data-detail="timeline">病历时间线</button><button class="text-button" id="exportCase" ${state.view ? "" : "disabled"}>导出病历 ↗</button></div></section>`;
+  const page = currentPage();
+  const screens = {
+    intake: ["先记录患者的情况", "填写基本信息和患者原话，接下来再逐项补充。", renderPatientEditor],
+    interview: ["逐项补充就诊信息", "按患者的实际经历回答，不清楚的信息可以保留为未知。", renderDialogue],
+    review: ["请医生核实这份记录", "检查原始回答、未知项和风险状态，再生成处置建议。", renderReviewScreen],
+    plan: ["确认下一步处置", "结合现场评估，决定本地处理或安排转诊。", renderDisposition],
+  };
+  const [title, description, renderScreen] = screens[page];
+  return `<section class="flow-screen">${flowHeader(page, title, description)}${renderScreen()}</section>`;
 }
 
 function closeDetail() {
@@ -316,15 +318,19 @@ function openDetail(key) {
 }
 
 function renderDetail() {
-  const p = state.draft;
+  const p = state.draft || {};
   const contents = {
     summary: ["病历摘要", () => `<p class="detail-lead">${h(p.name_alias)} · ${h(p.sex)} · ${p.age} 岁</p><p class="preserve-lines">${h(p.text)}</p><hr><p>紧迫程度：${h({routine:"常规",urgent:"尽快评估",emergency:"急救协调",unknown:"待确认"}[p.urgency])}</p><p>转运要求：${h({ordinary:"普通交通",medical_transport:"医疗转运",unknown:"待确认"}[p.transport])}</p><p class="hint">${h(state.view?.patient.dialogue_guard?.status === "red_flag" ? "已触发危险信号，请立即由现场医护评估，常规鉴别已停止。" : "患者信息及风险状态需医生复核。")}</p><div class="detail-actions"><button class="button secondary" data-nav="clinic">编辑接诊记录</button><button class="text-button" id="exportCase" ${state.view ? "" : "disabled"}>导出病历</button></div>`],
+    examples: ["选择一个演示病例", () => `<p class="hint">示例仅用于体验。选择后会新建一份接诊草稿。</p><div class="example-list">${state.data.scenarios.map(item => `<button class="example-option" data-example="${h(item.id)}"><strong>${h(item.name)}</strong><span>${h(item.goal)}</span></button>`).join("")}</div>`],
+    conversation: ["完整问答记录", () => renderConversation()],
+    interviewInfo: ["问诊信息与规则", () => renderInterviewInfo()],
+    assessment: ["候选病情与依据", () => renderRag()],
     evidence: ["研判依据", () => renderEvidence() || '<p class="hint">完成研判后，在这里查看候选病情对应的来源与适用条件。</p>'],
     timeline: ["病历时间线", () => renderTimeline() || '<p class="hint">保存接诊后，操作与状态更新将在这里保留。</p>'],
     hospital: ["医院资料与路线", () => renderRealHospitalDetails()],
     contact: ["联系前核实", () => `<p class="detail-lead">${h(selectedRealHospital()?.name || "请先选择候选医院")}</p><ul class="contact-list"><li>核实对应科室与所需检查是否可以安排。</li><li>确认当次接收状态、就诊时间与实际院区入口。</li><li>由医生确认患者稳定性、运输方式与随行要求。</li><li>核实实时道路、天气和车辆条件。</li></ul><p class="hint">当前没有医院接收接口；本页未向真实医院发送申请。</p><button class="button secondary" data-nav="clinic" data-open-plan>查看处置方案与本机记录</button>`],
     settings: ["工作台设置", () => `<div class="field"><label class="label" for="mode">研判模式</label><select id="mode" ${busy() || dialogueLocked() ? "disabled" : ""}><option value="live" ${state.mode === "live" ? "selected" : ""}>DeepSeek 真实调用</option><option value="fixture" ${state.mode === "fixture" ? "selected" : ""}>本地检索回放</option></select><p class="hint">${state.data.model_configured ? h(state.data.model) + " · 非思考模式" : "真实模型尚未配置"}</p></div><details><summary>问诊覆盖范围</summary><div class="coverage-grid">${(state.data.specialty_packs || []).map((item) => `<div><strong>${h(item.name)}</strong><p class="hint">${h(item.complaints.join("、"))}</p></div>`).join("")}</div></details><hr><p class="hint">本机数据库保存病历与状态。重置会清空演示记录。</p><button class="button secondary" id="resetDemo">重置演示数据</button>`],
-    about: ["数据与使用范围", () => `<p>地图使用林芝城区真实医院位置与 OpenStreetMap 道路快照，可计算已收录道路的路径。</p><p>患者、诊所库存及接收回执为演示记录；医院当次接收、实时路况和车辆调度需另外确认。</p><p>候选病情与处置方案供医生复核，当前系统未经临床验证。经验库本轮暂不纳入主工作流。</p><p class="hint">版本：v0.2.2 · 2026-11-16</p>`],
+    about: ["数据与使用范围", () => `<p>地图使用林芝城区真实医院位置与 OpenStreetMap 道路快照，可计算已收录道路的路径。</p><p>患者、诊所库存及接收回执为演示记录；医院当次接收、实时路况和车辆调度需另外确认。</p><p>候选病情与处置方案供医生复核，当前系统未经临床验证。经验库本轮暂不纳入主工作流。</p><p class="hint">版本：v0.3.0 · 2026-11-16</p>`],
   };
   const entry = contents[state.detail] || contents.summary;
   $("#detailTitle").textContent = entry[0];
@@ -332,100 +338,33 @@ function renderDetail() {
 }
 
 function render() {
-  if (state.map) {
-    state.map.remove();
-    state.map = null;
-  }
-  const titles = {
-    clinic: [
-      "接诊与研判",
-      "总控调用医学证据与本地资源，形成可追溯的处置方案。",
-    ],
-    resources: [
-      "诊所资源",
-      "核实当次药品、检查与设备，观察资源变化如何影响处置。",
-    ],
-    hospitals: [
-      "医院与交通",
-      "按公开服务线索与道路里程比较院区，查看路线和待确认条件。",
-    ],
-    experience: [
-      "经验库",
-      "保留初诊表现与后续反馈，为下一次接诊提供可追溯参考。",
-    ],
-  };
-  $("#pageTitle").textContent = titles[state.tab][0];
-  $("#pageDescription").textContent = titles[state.tab][1];
-  $(".page-title").hidden = ["clinic", "hospitals"].includes(state.tab);
+  if (state.map) { state.map.remove(); state.map = null; }
+  $(".page-title").hidden = true;
   $("#patientContext").innerHTML = renderPatientContext();
-  document
-    .querySelectorAll(".nav-button")
-    .forEach((button) =>
-      button.classList.toggle("active", button.dataset.tab === state.tab),
-    );
+  $("#patientContext").hidden = !$("#patientContext").innerHTML;
   const renderers = {
-    clinic: renderClinic,
-    resources: renderResources,
-    hospitals: renderHospitals,
-    experience: renderExperiences,
+    home: renderHome, records: renderRecords, clinic: renderClinic,
+    resources: () => `<section class="resource-screen"><div class="screen-heading"><p class="eyebrow">诊所管理</p><h1 id="screenHeading" tabindex="-1">诊所资源</h1><p>独立维护药品、检查和设备的当次可用情况。</p>${state.view ? `<button class="text-button" data-route="${resumePage(state.view)}">← 返回本次接诊</button>` : ""}</div>${renderResources()}</section>`,
+    hospitals: () => `<section class="referral-screen">${flowHeader("referral", "安排转诊去向", "比较医院与道路，联系后核实当次接收条件。")}${renderHospitals()}${renderReferralActions()}<div class="supporting-links"><button class="text-button" data-route="plan">← 返回处置建议</button><button class="text-button" data-detail="timeline">查看处理记录</button></div></section>`,
   };
-  $("#mainContent").innerHTML = renderers[state.tab]();
+  $("#mainContent").innerHTML = (renderers[state.tab] || renderHome)();
+  document.querySelectorAll('.app-header-actions [data-route]').forEach(button => {
+    if (button.dataset.route === currentPage()) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   if (state.tab === "hospitals") drawMap();
   if ($("#detailDialog").open) renderDetail();
 }
 
 function renderPatientEditor() {
-  const p = state.draft || state.data.scenarios[0];
-  const corrected = Boolean(state.view?.dialogue?.retired_facts?.length);
-  const scenario =
-    !corrected &&
-    state.data.scenarios.find((item) => item.id === (p.scenario_id || p.id));
-  return `
-    <section class="panel"><div class="panel-head"><h2>患者信息</h2><span class="chip">${state.view ? "v" + state.view.patient.revision : "新接诊"}</span></div>
-      <div class="panel-body"><div class="field"><label class="label" for="scenario">演示场景</label><select class="scenario-select" id="scenario" ${busy() ? "disabled" : ""}>${!scenario ? '<option value="" selected disabled>当前自定义主诉</option>' : ""}${state.data.scenarios.map((item) => `<option value="${item.id}" ${scenario?.id === item.id ? "selected" : ""}>${h(item.name)}</option>`).join("")}</select><p class="hint">${h(corrected ? "主诉已经纠正，后续问诊和检索使用当前有效信息。" : scenario?.goal || "可自行编辑患者描述和医生确认的需求。")}</p></div>
-      <form id="patientForm"><fieldset ${busy() || dialogueLocked() ? "disabled" : ""} style="border:0;padding:0;margin:0">
-        <div class="field-row"><div class="field"><label class="label">患者代称</label><input name="name_alias" required maxlength="40" value="${h(p.name_alias)}"></div><div class="field"><label class="label">年龄</label><input name="age" required type="number" min="0" max="120" value="${p.age}"></div></div>
-        <div class="field"><label class="label">性别</label><select name="sex">${options(["男", "女", "未知"], p.sex)}</select></div>
-        <div class="field"><label class="label" for="pregnancyStatus">妊娠 / 产后状态</label><select id="pregnancyStatus" name="pregnancy_status">${[
-          ["unknown", "尚未确认"],
-          ["not_applicable", "不适用"],
-          ["not_pregnant", "已确认未怀孕"],
-          ["possible", "可能怀孕"],
-          ["pregnant", "怀孕"],
-          ["postpartum", "产后 / 哺乳期"],
-        ]
-          .map(
-            ([value, label]) =>
-              `<option value="${value}" ${(p.pregnancy_status || "unknown") === value ? "selected" : ""}>${label}</option>`,
-          )
-          .join("")}</select></div>
-        <div class="field"><label class="label">转诊地图</label><p class="hint">${p.referral_mode === "real" ? "林芝真实医院与道路 · 接诊起点可在地图调整" : "历史病例使用模拟院区，可在医院与交通页改用真实地图"}</p><button type="button" class="button secondary small-button" data-nav="hospitals">查看医院与接诊起点</button></div>
-        <div class="field"><label class="label">症状与就诊描述</label><textarea name="text" required minlength="5" maxlength="6000">${h(p.text)}</textarea><p class="hint">${h(state.data.dialogue_policy.scope_notice)}</p></div>
-        <div class="field"><label class="label">医生确认的服务需求</label><p class="hint">${h(p.needs.map((id) => state.data.resources.find((r) => r.id === id)?.name || id).join("、") || "尚未选择；问诊复核时可确认建议检查。")}</p><details><summary>选择检查或药品（已选 ${p.needs.length} 项）</summary><div class="needs">${state.data.resources.map((item) => `<label class="check"><input type="checkbox" name="needs" value="${item.id}" ${p.needs.includes(item.id) ? "checked" : ""}>${h(item.name.replace("（模拟品规）", ""))}</label>`).join("")}</div></details><p class="hint">勾选内容作为资源匹配条件，不自动开药。</p></div>
-        <div class="field-row"><div class="field"><label class="label">紧迫程度</label><select name="urgency">${[
-          ["routine", "常规"],
-          ["urgent", "尽快评估"],
-          ["emergency", "急救协调"],
-          ["unknown", "待确认"],
-        ]
-          .map(
-            ([v, l]) =>
-              `<option value="${v}" ${p.urgency === v ? "selected" : ""}>${l}</option>`,
-          )
-          .join(
-            "",
-          )}</select></div><div class="field"><label class="label">转运要求</label><select name="transport">${[
-          ["ordinary", "普通交通"],
-          ["medical_transport", "医疗转运"],
-          ["unknown", "待确认"],
-        ]
-          .map(
-            ([v, l]) =>
-              `<option value="${v}" ${p.transport === v ? "selected" : ""}>${l}</option>`,
-          )
-          .join("")}</select></div></div>
-      </fieldset></form><div class="form-actions"><button class="button secondary" data-action="save" ${busy() || dialogueLocked() ? "disabled" : ""}>保存病历</button><button class="button primary" data-step="interview">继续问诊 →</button></div>
-      </div></section>`;
+  const p = state.draft;
+  const locked = busy() || dialogueLocked();
+  const choices = (items, current) => items.map(([value, label]) => `<option value="${value}" ${current === value ? "selected" : ""}>${label}</option>`).join("");
+  return `<section class="task-card">${locked ? '<p class="notice">当前记录已进入问诊或研判。需补充、纠正主诉时，请在问诊中说明。</p>' : ""}<form id="patientForm"><fieldset ${locked ? "disabled" : ""}>
+    <div class="identity-fields"><div class="field"><label class="label" for="patientName">患者代称</label><input id="patientName" name="name_alias" required maxlength="40" autocomplete="off" placeholder="例如：张女士" value="${h(p.name_alias)}"></div><div class="field"><label class="label" for="patientAge">年龄</label><input id="patientAge" name="age" required type="number" min="0" max="120" value="${h(p.age)}"></div><div class="field"><label class="label" for="patientSex">性别</label><select id="patientSex" name="sex">${options(["未知", "男", "女"], p.sex)}</select></div></div>
+    <div class="field"><label class="label" for="patientText">患者有哪些不舒服？</label><textarea id="patientText" name="text" required minlength="5" maxlength="6000" placeholder="记录患者原话，包括什么时候开始、哪里不舒服，以及已有检查。">${h(p.text)}</textarea></div>
+    <details class="optional-fields"><summary>补充医生已掌握的信息 <span>检查需求、妊娠状态与转运要求</span></summary><div class="field"><label class="label" for="pregnancyStatus">妊娠 / 产后状态</label><select id="pregnancyStatus" name="pregnancy_status">${choices([["unknown","尚未确认"],["not_applicable","不适用"],["not_pregnant","已确认未怀孕"],["possible","可能怀孕"],["pregnant","怀孕"],["postpartum","产后 / 哺乳期"]],p.pregnancy_status || "unknown")}</select></div><div class="field-row"><div class="field"><label class="label" for="patientUrgency">紧迫程度</label><select id="patientUrgency" name="urgency">${choices([["routine","常规"],["urgent","尽快评估"],["emergency","急救协调"],["unknown","待确认"]],p.urgency)}</select></div><div class="field"><label class="label" for="patientTransport">转运要求</label><select id="patientTransport" name="transport">${choices([["unknown","待确认"],["ordinary","普通交通"],["medical_transport","医疗转运"]],p.transport)}</select></div></div><p class="label">医生确认的服务需求</p><p class="hint">可在复核时再确认。勾选内容用于资源匹配。</p><div class="needs">${state.data.resources.map(item => `<label class="check"><input type="checkbox" name="needs" value="${h(item.id)}" ${p.needs.includes(item.id) ? "checked" : ""}>${h(item.name.replace("（模拟品规）", ""))}</label>`).join("")}</div></details>
+    </fieldset><div class="task-actions"><button type="button" class="text-button" data-route="home">返回首页</button><button type="submit" class="button primary" ${busy() ? "disabled" : ""}>${state.view?.dialogue ? "保存并继续问诊" : "保存并开始问诊"} →</button></div></form></section>`;
 }
 
 function renderRag() {
@@ -471,36 +410,6 @@ function renderRag() {
   return `<section class="panel"><div class="panel-head"><h2>研判摘要与待鉴别方向</h2><button class="text-button" data-detail="evidence">查看依据 ↗</button></div>${busy() ? `<div class="trace">${trace}</div>` : ""}${body}</section>`;
 }
 
-function renderPlan() {
-  const plan = state.view?.plan;
-  if (
-    state.view?.patient.dialogue_guard?.status === "red_flag" &&
-    plan?.disposition !== "emergency"
-  )
-    return '<section class="panel"><div class="panel-head"><h2>转入急救协调</h2></div><div class="panel-body">旧常规方案已停用。请使用上方急救协调入口记录交接。</div></section>';
-  if (!plan)
-    return '<section class="panel"><div class="panel-head"><h2>总控处置方案</h2><span class="chip">等待研判</span></div><div class="empty">结合诊所能力与院区交通条件生成方案。</div></section>';
-  const disabled = busy() || plan.stale || dialogueBlocked() || realOriginUnsaved();
-  const ready = plan.hospitals.filter((item) => item.status === "ready");
-  const ref = state.view.referrals[0];
-  const activeRef =
-    ref &&
-    ["requested", "accepted", "departed", "arrived"].includes(ref.status);
-  const showStale = (plan.stale || realOriginUnsaved()) && !plan.executed_at;
-  return `<section class="panel"><div class="panel-head"><h2>总控处置方案</h2><span class="chip ${showStale ? "amber" : ""}">${plan.executed_at ? "本地处置已记录" : showStale ? "需要刷新" : plan.status === "approved" ? "医生已确认" : "待医生复核"}</span></div>
-    ${showStale ? `<div class="stale">${realOriginUnsaved() ? "接诊起点已修改，请保存后重新规划。" : "患者、资源或时间有效性已变化，请重新规划。"}</div>` : ""}
-    <div class="plan-box"><div class="plan-heading"><span class="plan-icon">${plan.disposition === "refer" ? "↗" : plan.disposition === "local" ? "✓" : "?"}</span><div><h3>${h(plan.headline)}</h3><p>方案基于患者 v${plan.revision} · ${date(plan.created_at)}</p></div></div>
-    <div class="resource-tags">${plan.local.map((item) => `<span class="resource-tag ${item.status}">${h(item.name.replace("（模拟品规）", ""))} · ${statusText[item.status]}</span>`).join("")}</div>
-    ${plan.disposition === "refer" ? `<label class="label">拟联系院区</label><select id="targetHospital" ${plan.status === "approved" || disabled ? "disabled" : ""}>${ready.length ? ready.map((item) => `<option value="${item.id}" ${(state.selectedTarget || plan.target_id) === item.id ? "selected" : ""}>${h(item.name)} · 约 ${item.total_minutes} 分钟</option>`).join("") : '<option value="">暂无条件完整的候选</option>'}</select><p class="hint">${plan.transport === "medical_transport" ? "按医疗转运要求协调车辆。" : "按医生确认的交通要求安排。"}具体患者接收由下方回执确认。</p>` : ""}
-    <div class="plan-actions">
-      <button class="button secondary small-button" data-action="replan" ${busy() ? "disabled" : ""}>重新核实资源与规划</button>
-      <button class="button secondary small-button" data-nav="hospitals">查看医院与路径</button>
-      ${plan.status === "draft" && ["local", "refer"].includes(plan.disposition) ? `<button class="button primary small-button" data-action="approve" ${disabled || (plan.disposition === "refer" && !ready.length) ? "disabled" : ""}>医生确认方案</button>` : ""}
-      ${plan.status === "approved" && plan.disposition === "local" ? `<button class="button primary small-button" data-action="local" ${disabled || plan.executed_at ? "disabled" : ""}>${plan.executed_at ? "已记录本地处置" : "记录本地处置"}</button>` : ""}
-      ${plan.status === "approved" && plan.disposition === "refer" && !activeRef ? `<button class="button primary small-button" data-action="refer" ${disabled ? "disabled" : ""}>发起模拟转诊</button>` : ""}
-    </div>${ref ? renderReferral(ref) : ""}</div></section>`;
-}
-
 function renderReferral(ref) {
   const actions = {
     requested: [
@@ -513,11 +422,8 @@ function renderReferral(ref) {
       ["cancel", "取消申请"],
     ],
     departed: [["arrive", "记录到院回执"]],
-    arrived: [
-      ["experience", "审核经验入库"],
-      ["complete", "关闭转诊流程"],
-    ],
-    completed: [["experience", "审核经验入库"]],
+    arrived: [["complete", "关闭转诊流程"]],
+    completed: [],
     rejected: [["replan", "重新选择去向"]],
     cancelled: [["replan", "重新选择去向"]],
   };
@@ -551,8 +457,12 @@ function renderTimeline() {
 }
 
 function renderResources() {
-  return `<div class="panel barcode"><h3>药品条码查询</h3><input id="barcode" placeholder="例如 6901234567892" inputmode="numeric"><button class="button secondary" data-action="barcode">查询模拟商品库</button><span class="hint" id="barcodeResult">查询结果经核对后维护库存。</span></div>
-    <div class="resource-grid">${state.data.resources.map((item) => `<section class="panel resource-card" data-resource-card="${item.id}"><span class="chip ${item.status === "unavailable" ? "amber" : ""}">${item.kind === "medicine" ? "药品库存" : "检查与服务"}</span><h3 style="margin-top:12px">${h(item.name)}</h3><p class="hint">核实于 ${date(item.verified_at)} · ${new Date(item.expires_at) > new Date() ? "当前有效" : "已过期，将按未知处理"}</p><div class="field-row"><div><label class="label">可用状态</label><select class="res-status">${options(["available", "unavailable", "unknown"], item.status)}</select></div><div><label class="label">数量 / ${h(item.unit)}</label><input class="res-qty" type="number" min="0" max="100000" value="${item.quantity}"></div></div><div class="foot"><button class="button primary small-button" data-resource-save="${item.id}">核实并保存</button><button class="button secondary small-button" data-resource-expire="${item.id}">模拟信息过期</button></div></section>`).join("")}</div>`;
+  return `<label class="label" for="resourceSearch">查找药品、检查或设备</label><input id="resourceSearch" type="search" placeholder="输入资源名称" value="${h(state.resourceSearch || "")}"><div id="resourceResults">${renderResourceRows()}</div><details class="resource-barcode"><summary>按药品条码查询</summary><label class="label" for="barcode">药品条码</label><input id="barcode" placeholder="例如 6901234567892" inputmode="numeric"><button class="button secondary" data-action="barcode">查询模拟商品库</button><p class="hint" id="barcodeResult">查询结果经核对后维护库存。</p></details>`;
+}
+
+function renderResourceRows() {
+  const rows = state.data.resources.filter(item => item.name.includes(state.resourceSearch || ""));
+  return rows.map(item => `<details class="resource-row" name="resource" data-resource-card="${h(item.id)}"><summary><span>${h(item.name)}</span><span class="resource-state">${new Date(item.expires_at) <= new Date() ? "已过期 · 待核实" : h(statusText[item.status])}</span></summary><div class="resource-editor"><p class="hint">核实于 ${date(item.verified_at)}</p><div class="field-row"><div><label class="label" for="status-${h(item.id)}">可用状态</label><select id="status-${h(item.id)}" class="res-status">${options(["available", "unavailable", "unknown"], item.status)}</select></div><div><label class="label" for="quantity-${h(item.id)}">数量 / ${h(item.unit)}</label><input id="quantity-${h(item.id)}" class="res-qty" type="number" min="0" max="100000" value="${item.quantity}"></div></div><div class="task-actions"><button class="text-button" data-resource-expire="${h(item.id)}">模拟信息过期</button><button class="button primary" data-resource-save="${h(item.id)}">核实并保存</button></div></div></details>`).join("") || '<p class="quiet-empty">没有匹配的资源。</p>';
 }
 
 function renderHospitals() {
@@ -567,7 +477,7 @@ function renderHospitals() {
       total_minutes: item.minutes + item.wait_minutes,
     }));
   return `<section class="panel" style="padding:18px;margin-bottom:16px"><p>当前历史病例仍使用模拟院区。</p><button class="button primary small-button" data-action="real-geography">改用真实医院与道路</button></section><div class="map-layout"><section class="panel"><div class="panel-head"><h2>模拟转诊路径</h2><span class="chip">河谷基层诊所</span></div><div class="map-wrap"><div id="hospitalMap"></div><div class="map-label">虚构院区与模拟线路 · 不用于实际导航</div></div></section><section class="panel hospital-choices">${hospitals.map((item) => `<div class="hospital-choice ${(state.selectedTarget || plan?.target_id) === item.id ? "selected" : ""}" data-map-target="${item.id}"><h3>${h(item.name)}</h3><p>${h(item.level)}</p><div class="time">${item.total_minutes}<small>分钟 · 行驶与等待合计</small></div><span class="chip ${item.status === "excluded" ? "amber" : ""}">${statusText[item.status]}</span><p>${h(item.reasons.length ? item.reasons.join("；") : "所需服务与当前条件完整，可联系确认。")}</p></div>`).join("")}</section></div>
-    <section class="panel"><div class="panel-head"><h2>调整模拟院区与交通条件</h2>${state.view ? '<button class="button primary small-button" data-action="replan">重新规划</button>' : ""}</div><div class="table-wrap"><table class="hospital-table"><thead><tr><th>院区 / 服务</th><th>接诊条件</th><th>道路</th><th>运输条件</th><th>行驶分钟</th><th>等待分钟</th><th></th></tr></thead><tbody>${state.data.hospitals.map((item) => `<tr data-hospital-row="${item.id}"><td><div class="name">${h(item.name)}</div><small>${item.services.map((id) => h(state.data.resources.find((x) => x.id === id)?.name.replace("（模拟品规）", ""))).join("、")}</small></td><td><select class="h-intake">${options(["available", "unavailable", "unknown"], item.intake)}</select></td><td><select class="h-road">${options(["reachable", "unreachable", "unknown"], item.road)}</select></td><td><select class="h-transport">${options(["available", "unavailable", "unknown"], item.transport)}</select></td><td><input class="h-minutes" type="number" min="1" max="1440" value="${item.minutes}"></td><td><input class="h-wait" type="number" min="0" max="1440" value="${item.wait_minutes}"></td><td><button class="button secondary small-button" data-hospital-save="${item.id}">保存</button></td></tr>`).join("")}</tbody></table></div></section>`;
+    <details class="legacy-conditions"><summary>调整模拟院区与交通条件</summary><section class="panel"><div class="panel-head"><h2>模拟条件</h2>${state.view ? '<button class="button primary small-button" data-action="replan">重新规划</button>' : ""}</div><div class="table-wrap"><table class="hospital-table"><thead><tr><th>院区 / 服务</th><th>接诊条件</th><th>道路</th><th>运输条件</th><th>行驶分钟</th><th>等待分钟</th><th></th></tr></thead><tbody>${state.data.hospitals.map((item) => `<tr data-hospital-row="${item.id}"><td><div class="name">${h(item.name)}</div><small>${item.services.map((id) => h(state.data.resources.find((x) => x.id === id)?.name.replace("（模拟品规）", ""))).join("、")}</small></td><td><select class="h-intake">${options(["available", "unavailable", "unknown"], item.intake)}</select></td><td><select class="h-road">${options(["reachable", "unreachable", "unknown"], item.road)}</select></td><td><select class="h-transport">${options(["available", "unavailable", "unknown"], item.transport)}</select></td><td><input class="h-minutes" type="number" min="1" max="1440" value="${item.minutes}"></td><td><input class="h-wait" type="number" min="0" max="1440" value="${item.wait_minutes}"></td><td><button class="button secondary small-button" data-hospital-save="${item.id}">保存</button></td></tr>`).join("")}</tbody></table></div></section></details>`;
 }
 
 function drawMap() {
@@ -630,6 +540,7 @@ function renderExperiences() {
 }
 
 function openExternalEvidence() {
+  $("#confirmDialog").textContent = "保存记录";
   $("#dialogTitle").textContent = "录入模拟外部经验";
   $("#dialogFields").innerHTML =
     `<p class="dialog-note">填写用于演示的经验资料。界面将标记为模拟经验，不声称来自真实医院。</p><div class="field"><label class="label" for="extTitle">经验标题</label><input id="extTitle" required minlength="2" maxlength="100"></div><div class="field"><label class="label" for="extPresentation">初诊表现（用于相似病例检索）</label><textarea id="extPresentation" required minlength="10" maxlength="3000"></textarea></div><div class="field"><label class="label" for="extCode">支持的候选病种</label><select id="extCode">${Object.entries(
@@ -663,7 +574,8 @@ function openExternalEvidence() {
 
 let dialogAction;
 function openNote(action) {
-  const ref = state.view?.referrals[0];
+  $("#confirmDialog").textContent = "保存记录";
+  const ref = currentReferral();
   const titles = {
     accept: "录入模拟接收确认",
     reject: "记录暂不能接收",
@@ -709,8 +621,9 @@ function openNote(action) {
       state.view = null;
       localStorage.removeItem("plusPatient");
       await refreshData();
-      state.tab = "clinic";
-      loadScenario("general");
+      state.draft = null;
+      sessionStorage.removeItem("ruraldocDraft");
+      navigate("home");
       return;
     }
     const note = $("#dialogNote").value;
@@ -738,7 +651,18 @@ function openNote(action) {
 }
 
 async function perform(action) {
-  if (action === "real-geography") {
+  if (action === "intake-next") {
+    await savePatient();
+    const session = state.view.dialogue;
+    if (!session || (session.status !== "red_flag" && (session.legacy_policy || session.base_revision !== state.view.patient.revision))) await handleDialogue("dialogue-start");
+    navigate("interview");
+  } else if (action === "review-and-run") {
+    if (!$("#reviewForm").reportValidity()) return;
+    await submitDialogueReview();
+    await startRun();
+  } else if (action === "report-risk") {
+    openRiskReport();
+  } else if (action === "real-geography") {
     if (busy() || dialogueLocked()) throw new Error("请等待当前研判或问诊结束后切换地图。");
     state.draft.referral_mode = "real";
     state.draft.origin_coord = state.data.geography?.default_origin || null;
@@ -792,8 +716,18 @@ async function perform(action) {
 }
 
 document.addEventListener("input", (event) => {
-  if (event.target.closest("#patientForm") && !busy())
+  if (event.target.closest("#patientForm") && !busy()) {
     state.draft = readPatient();
+    rememberDraft();
+  }
+  if (event.target.id === "resourceSearch") {
+    state.resourceSearch = event.target.value;
+    $("#resourceResults").innerHTML = renderResourceRows();
+  }
+  if (event.target.id === "recordSearch") {
+    state.recordSearch = event.target.value;
+    $("#recordResults").innerHTML = patientRows(state.data.encounters.filter(p => p.name_alias.includes(state.recordSearch))) || '<p class="quiet-empty">没有匹配的记录。</p>';
+  }
 });
 document.addEventListener("change", (event) => {
   if (event.target.id === "mobilePatientPicker" && event.target.value)
@@ -813,20 +747,18 @@ document.addEventListener("click", async (event) => {
   if (!button || button.disabled) return;
   if (button.id === "confirmDialog") return;
   try {
+    if (button.dataset.route) { navigate(button.dataset.route); return; }
+    if (button.dataset.example) { loadScenario(button.dataset.example); return; }
     if (button.dataset.tab || button.dataset.nav) {
-      closeDetail();
-      if (button.hasAttribute("data-open-plan")) state.clinicStep = "plan";
-      if (button.dataset.nav === "clinic" && !button.hasAttribute("data-open-plan")) state.clinicStep = "record";
-      state.tab = button.dataset.tab || button.dataset.nav;
-      render();
-      window.scrollTo({ top: 0, behavior: "instant" });
+      const target = button.dataset.tab || button.dataset.nav;
+      navigate(button.hasAttribute("data-open-plan") ? "plan" : ({clinic:"intake",hospitals:"referral"}[target] || target));
       return;
     }
-    if (button.hasAttribute("data-history")) { $("#historyDialog").showModal(); return; }
+    if (button.hasAttribute("data-history")) { navigate("records"); return; }
     if (button.hasAttribute("data-close-history")) { $("#historyDialog").close(); return; }
     if (button.dataset.detail) { openDetail(button.dataset.detail); return; }
     if (button.hasAttribute("data-close-detail")) { closeDetail(); return; }
-    if (button.dataset.step) { state.clinicStep = button.dataset.step; render(); return; }
+    if (button.dataset.step) { navigate(button.dataset.step === "record" ? "intake" : button.dataset.step); return; }
     if (button.hasAttribute("data-edit-origin")) { state.editingOrigin = !state.editingOrigin; render(); return; }
     if (button.hasAttribute("data-retry-route")) { state.realErrorKey = null; render(); return; }
     if (button.dataset.patient) {
@@ -846,9 +778,7 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (button.id === "newCase") {
-      closeDetail();
-      state.tab = "clinic";
-      loadScenario("general");
+      newIntake();
       return;
     }
     if (button.id === "resetDemo") {
@@ -906,6 +836,17 @@ document.addEventListener("click", async (event) => {
   }
 });
 
+document.addEventListener("submit", async (event) => {
+  if (event.target.id !== "patientForm") return;
+  event.preventDefault();
+  const button = event.target.querySelector('[type="submit"]');
+  if (button.disabled) return;
+  button.disabled = true;
+  try { await perform("intake-next"); }
+  catch (error) { toast(error.message, true); }
+  finally { if (button.isConnected) button.disabled = false; }
+});
+
 $("#actionForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   $("#confirmDialog").disabled = true;
@@ -925,10 +866,7 @@ $("#actionForm").addEventListener("submit", async (event) => {
     $("#mainContent").innerHTML =
       '<div class="loading">正在加载本机工作台…</div>';
     await refreshData();
-    const saved = localStorage.getItem("plusPatient");
-    if (saved && state.data.encounters.some((item) => item.id === saved))
-      await loadPatient(saved);
-    else loadScenario("general");
+    await restoreRoute();
   } catch (error) {
     $("#mainContent").innerHTML =
       `<div class="error-box">${h(error.message)}</div>`;
