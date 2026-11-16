@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123e35">
+  <title>RuralDoc · 西藏转诊工作台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23123e35'/%3E%3Cpath d='M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z' fill='%23f2f5e9'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/vendor/leaflet.css">
+  <link rel="stylesheet" href="/static/referral.css">
+  <script src="/static/vendor/leaflet.js" defer></script>
+  <script src="/static/referral.js" defer></script>
+</head>
+<body>
+  <aside class="rail" aria-label="应用导航">
+    <a href="/" class="brand" title="RuralDoc 首页" aria-label="RuralDoc 首页"><svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg></a>
+    <div class="rail-line"></div>
+    <a href="/referral" class="rail-item active" aria-label="转诊工作台" title="转诊工作台"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6"/></svg></a>
+    <button class="rail-item" id="railHospitals" title="查看医院资源" aria-label="查看医院资源"><svg viewBox="0 0 24 24"><path d="M5 21V5h14v16M2 21h20M9 21v-5h6v5M9 9h6M12 6v6"/></svg></button>
+    <button class="rail-item" id="railSources" title="资料与规则说明" aria-label="资料与规则说明"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM9 9h6M9 13h6M9 17h4"/></svg></button>
+    <div class="rail-bottom"><span>RD</span><i></i></div>
+  </aside>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="breadcrumb">RuralDoc <span>/</span> 医疗协同 <span>/</span> <strong>转诊工作台</strong></div>
+      <div class="top-actions"><span class="demo-chip"><i></i> DEMO 演示环境</span><span class="avatar" aria-label="演示医生">医</span></div>
+    </header>
+    <main>
+      <div class="page-heading">
+        <div><div class="eyebrow">REGIONAL REFERRAL NETWORK</div><h1>西藏转诊协同工作台<span class="region-chip">西藏自治区 <svg viewBox="0 0 16 16"><path d="m5 6 3 3 3-3"/></svg></span></h1><p>从患者需求出发，连接合适的医疗资源。</p></div>
+        <button id="exportBtn" class="button secondary" disabled><svg viewBox="0 0 20 20"><path d="M10 2v10m-4-4 4 4 4-4M4 13v4h12v-4"/></svg>导出演示方案</button>
+      </div>
+
+      <section class="stats" aria-label="演示资源概览">
+        <div class="stat"><span class="stat-icon green"><svg viewBox="0 0 24 24"><path d="M5 21V5h14v16M2 21h20M9 9h6M12 6v6M9 21v-5h6v5"/></svg></span><div><span class="stat-label">已收录医院</span><strong id="hospitalCount">—</strong><small>公开资料建档</small></div></div>
+        <div class="stat"><span class="stat-icon blue"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg></span><div><span class="stat-label">区域覆盖</span><strong>7 <em>市地</em></strong><small>含 2 家县域医院</small></div></div>
+        <div class="stat"><span class="stat-icon gold"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><div><span class="stat-label">模拟患者场景</span><strong id="caseCount">—</strong><small>覆盖轻症至急危重症</small></div></div>
+        <div class="stat last"><span class="stat-icon gray"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6zM8 12l3 3 5-6"/></svg></span><div><span class="stat-label">资料整理日期</span><strong class="date-value">2026.10.21</strong><small>床位与接诊状态待确认</small></div></div>
+      </section>
+
+      <div id="loadError" class="load-error" role="alert" hidden></div>
+      <div class="workspace">
+        <section class="panel patient-panel" aria-labelledby="patientHeading">
+          <div class="panel-heading"><h2 id="patientHeading"><span class="step-number">01</span>患者情景</h2><span class="subtle-badge">模拟数据</span></div>
+          <div class="patient-content">
+            <div class="field-title">选择演示案例 <span>快速体验不同转诊路径</span></div>
+            <div id="caseGrid" class="case-grid"></div>
+            <div class="case-description"><span class="small-label">病情摘要 · 预设场景</span><p id="caseDescription">正在载入患者场景…</p></div>
+            <form id="patientForm">
+              <label for="origin">患者所在地区</label><select id="origin" name="origin_id"></select>
+              <label for="condition">病情类别 <span>演示预设，非诊断</span></label><select id="condition" name="condition"></select>
+              <div class="field-row"><div><label for="severity">严重程度</label><select id="severity" name="severity"><option value="mild">轻度 · 稳定</option><option value="moderate">中度 · 需评估</option><option value="severe">重度 · 需升级</option><option value="critical">危重 · 立即急救</option></select></div><div class="age-field"><label for="age">年龄 / 岁</label><input id="age" type="number" name="age" min="0" max="120" step="1" required value="43"></div></div>
+              <label class="checkbox-line"><input type="checkbox" id="pregnant">孕产期患者</label>
+              <fieldset class="red-flags"><legend>危险表现 <span>选中即升级为急救</span></legend><div id="redFlags"></div></fieldset>
+              <div id="formError" class="form-error" role="alert" hidden></div>
+              <button type="submit" class="button primary" id="recommendBtn" disabled><svg viewBox="0 0 20 20"><path d="M3 10h12m-4-4 4 4-4 4"/></svg>生成转诊建议</button>
+              <p class="form-footnote">修改条件后重新生成 · 不发送真实转诊申请</p>
+            </form>
+          </div>
+        </section>
+
+        <div class="center-column">
+          <section class="panel map-panel" aria-labelledby="mapHeading">
+            <div class="panel-heading"><div><h2 id="mapHeading"><span class="step-number">02</span>医疗资源地图</h2></div><div class="segmented" aria-label="地图显示范围"><button id="showAll" class="selected" aria-pressed="true">全部医院</button><button id="showCandidates" aria-pressed="false">本次候选</button></div></div>
+            <div class="map-wrap"><div id="map" aria-label="西藏医院资源交互地图"></div><div class="map-area-label"><i></i> 西藏自治区<span>区域示意</span></div><button id="resetMap" class="map-reset" title="返回全区视图"><svg viewBox="0 0 20 20"><path d="M3 7V3h4m6 0h4v4M3 13v4h4m6 0h4v-4"/></svg>全区</button><div class="north"><span>N</span><svg viewBox="0 0 22 30"><path d="m11 3 8 23-8-5-8 5z"/></svg></div><div class="map-key"><span><i class="dot provincial"></i>自治区医院</span><span><i class="dot city"></i>市地医院</span><span><i class="dot county"></i>县域医院</span><span><i class="route-key"></i>转诊关系</span></div></div>
+            <div class="map-note"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7v4m0-7v1"/></svg>点位为市 / 县城级示意；虚线非道路路线，距离非道路里程。<button id="mapInfo">数据说明 ↗</button></div>
+          </section>
+
+          <section class="panel recommendation-panel" aria-labelledby="resultHeading" aria-live="polite">
+            <div class="panel-heading"><h2 id="resultHeading"><span class="step-number">03</span>转诊建议</h2><span id="urgency" class="status-pill">等待生成</span></div>
+            <div id="result" class="result-content"><div class="placeholder">正在准备演示方案…</div></div>
+          </section>
+        </div>
+
+        <section class="panel detail-panel" aria-labelledby="hospitalHeading">
+          <div class="panel-heading"><h2 id="hospitalHeading">医院档案</h2><span class="subtle-badge">公开资料</span></div>
+          <div class="hospital-search"><svg viewBox="0 0 18 18"><circle cx="7.5" cy="7.5" r="5"/><path d="m11 11 4 4"/></svg><input id="hospitalSearch" placeholder="搜索医院、地区、科室" aria-label="搜索医院、地区、科室"></div>
+          <div id="searchResults" class="search-results" hidden></div>
+          <div id="hospitalDetail" class="hospital-detail"><div class="placeholder">点击地图点位查看医院详情</div></div>
+        </section>
+      </div>
+      <footer><span class="footer-dot"></span> 研究演示 · 模拟患者、可解释规则、公开医院资料。真实转诊须经临床评估与医院确认。<button id="sourcesBtn">查看资料与规则说明 ↗</button></footer>
+    </main>
+  </div>
+
+  <dialog id="infoDialog" aria-labelledby="infoTitle"><div class="dialog-heading"><div><div class="eyebrow">DATA & METHODOLOGY</div><h2 id="infoTitle">资料与规则说明</h2></div><button id="closeDialog" class="close-button" aria-label="关闭说明">×</button></div><div id="infoContent" class="dialog-body"></div></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

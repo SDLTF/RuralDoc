@@ -1,0 +1,53 @@
+{
+  "reviewed_at": "2026-11-16",
+  "coordinate_system": "WGS84",
+  "hospitals": [
+    {
+      "id": "real-nyingchi-people",
+      "name": "林芝市人民医院",
+      "osm_type": "way",
+      "osm_id": 1530851394,
+      "level": "综合医院",
+      "address": "林芝市巴宜区八一镇水景园路11号",
+      "address_note": "医院2024年章程登记地址；官网其他页面仍显示澳门路，具体入口待核实。",
+      "services": ["skin_exam"],
+      "service_evidence": {"skin_exam": "院方公开介绍门诊皮肤科；皮肤病理诊断有公开线索，活检安排、镜检和皮肤镜需逐项确认。"},
+      "department_summary": "院方公开设有皮肤科等科室；当次检查项目与人员安排待确认。",
+      "sources": [
+        {"title": "院方：医院章程", "date": "2024-05-21", "url": "https://www.lzsrmyyservice.cn/portal/html/2023ndysgk/20240521/4044.html"},
+        {"title": "院方：门诊皮肤科简介", "date": "2023-09-21", "url": "https://www.lzsrmyyservice.cn/portal/html/mzpfk/20230921/3726.html"}
+      ]
+    },
+    {
+      "id": "real-nyingchi-maternal",
+      "name": "林芝市妇幼保健院",
+      "osm_type": "way",
+      "osm_id": 1530851393,
+      "level": "妇幼保健机构",
+      "address": "林芝市巴宜区奇正路1号",
+      "address_note": "地址来自2020年卫健委公开名单，具体院区入口待核实。",
+      "services": [],
+      "service_evidence": {},
+      "department_summary": "2025年度部门决算公开妇女儿童医疗保健职责；具体服务项目与当次接收待核实。",
+      "sources": [
+        {"title": "林芝市政府：妇幼保健院2025年度决算", "date": "2026-09-24", "url": "https://www.linzhi.gov.cn/zfxxgkpt/c106929pr/202609/12313f0b92c34477a4270eb0affd2121.shtml"},
+        {"title": "自治区卫健委：机构联系点名单", "date": "2020-11-19", "url": "https://wjw.xizang.gov.cn/xwzx/wsjkdt/202011/t20201119_182307.html"}
+      ]
+    },
+    {
+      "id": "real-nyingchi-tibetan",
+      "name": "林芝市藏医院",
+      "osm_type": "way",
+      "osm_id": 1530852471,
+      "level": "民族医院",
+      "address": "林芝市巴宜区八一镇德吉路26号",
+      "address_note": "2026年度部门预算登记地址，具体入口待核实。",
+      "services": [],
+      "service_evidence": {},
+      "department_summary": "市政府公开机构的藏医服务、保健与康复职责；所需检查及当次接收待逐项确认。",
+      "sources": [
+        {"title": "林芝市政府：藏医院2026年度预算", "date": "2026-01-29", "url": "https://linzhi.gov.cn/zfxxgkpt/c106928ntm/202601/a63f6773d7184145b31ca64cc11d4cd2.shtml"}
+      ]
+    }
+  ]
+}

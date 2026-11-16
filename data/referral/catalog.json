@@ -1,0 +1,899 @@
+{
+  "version": "tibet-demo-1.0",
+  "reviewed_at": "2026-10-21",
+  "position_note": "地图点位采用市、县行政中心作示意锚点，不是医院院区坐标；连线不是导航路线，距离不是道路里程。",
+  "sources": {
+    "review": {
+      "title": "自治区卫健委 · 6家综合医院复评审结果公示",
+      "date": "2025-06-04",
+      "url": "https://wjw.xizang.gov.cn/xwzx/tzgg/202506/t20250604_482193.html",
+      "kind": "政府公开"
+    },
+    "centers": {
+      "title": "自治区政府 · 医疗援藏及五大中心建设",
+      "date": "2025-07-18",
+      "url": "https://www.xizang.gov.cn/xwzx_406/bmkx/202507/t20250718_490143.html",
+      "kind": "政府公开"
+    },
+    "tibet": {
+      "title": "自治区人民医院 · 2026年度单位预算与科室设置",
+      "date": "2026-02-09",
+      "url": "https://www.xizang.gov.cn/zwgk/zdxxlygk/czyjsgk/202602/t20260209_523851.html",
+      "kind": "政府公开"
+    },
+    "tibet_address": {
+      "title": "国家人口健康科学数据中心 · 自治区人民医院",
+      "date": null,
+      "url": "https://csp.ncmi.cn/UsersInfo/UserUnit/UserUnitDetailWeb?uid=02007",
+      "kind": "科研机构"
+    },
+    "lhasa": {
+      "title": "西藏大学医学院 · 拉萨市人民医院介绍",
+      "date": null,
+      "url": "https://yxy.utibet.edu.cn/info/1056/2123.htm",
+      "kind": "高校公开"
+    },
+    "shigatse": {
+      "title": "好大夫在线 · 日喀则市人民医院地址",
+      "date": null,
+      "url": "https://www.haodf.com/hospital/4992535009/jieshao.html",
+      "kind": "第三方，地址待院方确认"
+    },
+    "shannan": {
+      "title": "山南市政府 · 国家级创伤中心建设",
+      "date": "2024-06-26",
+      "url": "https://shannan.gov.cn/xwzx/bmdt/202406/t20240626_137201.html",
+      "kind": "政府公开"
+    },
+    "shannan_address": {
+      "title": "山南市政府 · 医疗机构地址名单",
+      "date": "2020-01-29",
+      "url": "https://www.shannan.gov.cn/hdjl/hygq/202001/t20200129_52012.html",
+      "kind": "政府历史资料，地址需复核"
+    },
+    "nyingchi": {
+      "title": "林芝市人民医院 · 医院概况",
+      "date": null,
+      "url": "https://www.lzsrmyyservice.cn/portal/general.jhtml",
+      "kind": "医院官网（页面日期与正文统计年份不一致）"
+    },
+    "nyingchi_child": {
+      "title": "林芝市人民医院 · 危重儿童救治中心",
+      "date": "2025-09-01",
+      "url": "https://www.lzsrmyyservice.cn/portal/html/kyjxx/20250901/4621.html",
+      "kind": "医院官网"
+    },
+    "chamdo": {
+      "title": "昌都市政府 · 人民医院部门预算与科室",
+      "date": "2019-01-15",
+      "url": "https://www.changdu.gov.cn/cdrmzf/c103312/201901/111bd32595584d149f3ce42d0074e5c8.shtml",
+      "kind": "政府历史资料"
+    },
+    "nagqu": {
+      "title": "辽宁省政府 · 那曲医疗援藏与医院等级",
+      "date": "2025-06-28",
+      "url": "https://www.ln.gov.cn/web/ywdt/jrln/wzxx2018/2025062815152918190/index.shtml",
+      "kind": "政府公开"
+    },
+    "nagqu_address": {
+      "title": "百度健康 · 那曲市人民医院介绍",
+      "date": null,
+      "url": "https://health.baidu.com/doctordec/hosintro/1008305",
+      "kind": "第三方，地址及科室待院方确认"
+    },
+    "ngari": {
+      "title": "阿里地区行署 · 人民医院晋升三甲",
+      "date": "2025-12-11",
+      "url": "https://www.al.gov.cn/info/1035/179184.htm",
+      "kind": "政府公开"
+    },
+    "ngari_address": {
+      "title": "阿里地区行署 · 人民医院简介与地址",
+      "date": "2023-11-03",
+      "url": "https://www.al.gov.cn/info/1065/48011.htm",
+      "kind": "政府公开（旧等级已被2025年公告替代）"
+    },
+    "damxung": {
+      "title": "当雄县政府 · 人民医院2024年度决算",
+      "date": "2025-10-20",
+      "url": "https://www.dxx.gov.cn/dxxrmzf/czyjs/202510/b46c73c4d9cd4d239b761979a227d37f.shtml",
+      "kind": "政府公开"
+    },
+    "damxung_address": {
+      "title": "当雄县政府 · 医院院内地址公告",
+      "date": "2026-04",
+      "url": "https://www.dxx.gov.cn/dxxrmzf/c100761/202604/7dfcb44d5e904ef088a374174bdcae19.shtml",
+      "kind": "政府公开"
+    },
+    "bomi": {
+      "title": "波密县政府 · 人民医院2024年度决算",
+      "date": "2025-11-10",
+      "url": "https://www.bomi.gov.cn/bmx/c106844f/202511/1ea78337950543a9997cc6782d784d4d.shtml",
+      "kind": "政府公开"
+    },
+    "bomi_address": {
+      "title": "林芝市政府 · 波密县人民医院机构地址",
+      "date": "2024-11",
+      "url": "https://www.linzhi.gov.cn/zfxxgkpt/c105934/202411/423955d9d7c94c3bbf7e0195e95983ac.shtml",
+      "kind": "政府公开"
+    },
+    "altitude_guide": {
+      "title": "CDC Yellow Book · 高海拔相关疾病",
+      "date": "2025",
+      "url": "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html",
+      "kind": "临床参考，规则尚未临床验证"
+    },
+    "stroke_guide": {
+      "title": "American Stroke Association · 卒中警示症状",
+      "date": null,
+      "url": "https://www.stroke.org/about-stroke/stroke-symptoms",
+      "kind": "临床参考，国内急救号码使用120"
+    }
+  },
+  "origins": [
+    {
+      "id": "lhasa",
+      "name": "拉萨 · 城关区",
+      "region": "拉萨市",
+      "lat": 29.660361,
+      "lng": 91.132212
+    },
+    {
+      "id": "shigatse",
+      "name": "日喀则 · 桑珠孜区",
+      "region": "日喀则市",
+      "lat": 29.267519,
+      "lng": 88.885148
+    },
+    {
+      "id": "chamdo",
+      "name": "昌都 · 卡若区",
+      "region": "昌都市",
+      "lat": 31.136875,
+      "lng": 97.178452
+    },
+    {
+      "id": "nyingchi",
+      "name": "林芝 · 巴宜区",
+      "region": "林芝市",
+      "lat": 29.654693,
+      "lng": 94.362348
+    },
+    {
+      "id": "shannan",
+      "name": "山南 · 乃东区",
+      "region": "山南市",
+      "lat": 29.236023,
+      "lng": 91.766529
+    },
+    {
+      "id": "nagqu",
+      "name": "那曲 · 色尼区",
+      "region": "那曲市",
+      "lat": 31.476004,
+      "lng": 92.060214
+    },
+    {
+      "id": "ngari",
+      "name": "阿里 · 狮泉河镇",
+      "region": "阿里地区",
+      "lat": 32.503187,
+      "lng": 80.105498
+    },
+    {
+      "id": "damxung",
+      "name": "拉萨 · 当雄县",
+      "region": "拉萨市",
+      "lat": 30.474819,
+      "lng": 91.103551
+    },
+    {
+      "id": "bomi",
+      "name": "林芝 · 波密县",
+      "region": "林芝市",
+      "lat": 29.858771,
+      "lng": 95.768151
+    }
+  ],
+  "capability_labels": {
+    "basic": "综合门诊",
+    "emergency": "急诊评估",
+    "skin": "皮肤性病科",
+    "altitude": "高原病专科",
+    "chest": "胸痛中心",
+    "stroke": "卒中中心",
+    "trauma": "创伤救治",
+    "obstetrics": "孕产妇救治",
+    "pediatrics": "儿童救治",
+    "oncology": "肿瘤内科",
+    "respiratory": "呼吸与危重症",
+    "icu": "重症医学",
+    "orthopedics": "骨科"
+  },
+  "conditions": [
+    {
+      "id": "skin",
+      "name": "皮肤病 / 皮疹",
+      "capability": "skin",
+      "department": "皮肤性病科 / 综合门诊",
+      "note": "轻症先在本地评估；广泛皮损、黏膜受累或全身症状需升级评估。"
+    },
+    {
+      "id": "altitude",
+      "name": "高原病 / 呼吸不适",
+      "capability": "altitude",
+      "department": "急诊科 / 高原病专科",
+      "note": "静息呼吸困难、意识改变属于危险表现；由救治团队评估供氧及安全下降海拔。"
+    },
+    {
+      "id": "chest",
+      "name": "急性胸痛（疑似）",
+      "capability": "chest",
+      "department": "急诊科 / 胸痛中心",
+      "note": "新发持续胸痛按急症演示；是否介入及转运目的地由120与接诊医生核定。"
+    },
+    {
+      "id": "stroke",
+      "name": "急性卒中（疑似）",
+      "capability": "stroke",
+      "department": "急诊科 / 卒中中心",
+      "note": "记录最后正常时间，立即启动急救；症状缓解也需及时评估。"
+    },
+    {
+      "id": "trauma",
+      "name": "外伤 / 疑似骨折",
+      "capability": "trauma",
+      "department": "急诊科 / 骨科",
+      "note": "先做创伤评估；颅脑损伤、大出血或不稳定者优先就近急救。"
+    },
+    {
+      "id": "obstetrics",
+      "name": "孕产期异常",
+      "capability": "obstetrics",
+      "department": "急诊科 / 产科",
+      "note": "明显出血、抽搐或意识异常，优先启动孕产妇急救协作。"
+    },
+    {
+      "id": "pediatrics",
+      "name": "儿童呼吸道疾病（疑似）",
+      "capability": "pediatrics",
+      "department": "儿科 / 儿童救治中心",
+      "note": "由儿科评估；呼吸困难、意识改变等危险表现优先急诊。"
+    },
+    {
+      "id": "oncology",
+      "name": "肿瘤进一步诊治",
+      "capability": "oncology",
+      "department": "肿瘤内科 / 多学科会诊",
+      "note": "稳定患者先完成当地评估和远程会诊，再确认专科接收与转诊安排。"
+    }
+  ],
+  "red_flags": [
+    {
+      "id": "breathing",
+      "name": "静息呼吸困难"
+    },
+    {
+      "id": "consciousness",
+      "name": "意识改变 / 昏厥"
+    },
+    {
+      "id": "bleeding",
+      "name": "大量出血"
+    },
+    {
+      "id": "neurological",
+      "name": "突发偏瘫 / 言语异常"
+    },
+    {
+      "id": "shock",
+      "name": "休克 / 循环不稳定"
+    }
+  ],
+  "hospitals": [
+    {
+      "id": "tibet-people",
+      "name": "西藏自治区人民医院",
+      "short_name": "自治区人民医院",
+      "region": "拉萨市",
+      "origin_id": "lhasa",
+      "tier": 3,
+      "level": "三级甲等",
+      "role": "自治区疑难重症转诊",
+      "address": "拉萨市城关区林廓北路18号",
+      "address_source": "tibet_address",
+      "summary": "承担全区疑难危重患者转诊诊疗，具备多专科协作基础。",
+      "departments": [
+        "高山病心血管内科",
+        "高原医学科",
+        "呼吸与危重症医学科",
+        "肿瘤内科",
+        "皮肤性病科",
+        "神经内科",
+        "神经外科",
+        "儿科",
+        "产科",
+        "重症医学科",
+        "骨科"
+      ],
+      "capabilities": {
+        "basic": "tibet",
+        "emergency": "tibet",
+        "skin": "tibet",
+        "altitude": "tibet",
+        "chest": "centers",
+        "stroke": "centers",
+        "trauma": "centers",
+        "obstetrics": "tibet",
+        "pediatrics": "tibet",
+        "oncology": "tibet",
+        "respiratory": "tibet",
+        "icu": "tibet",
+        "orthopedics": "tibet"
+      },
+      "beds": {
+        "value": 1000,
+        "label": "编制床位",
+        "period": "2025年末",
+        "source": "tibet"
+      },
+      "equipment": [],
+      "equipment_note": "本轮未取得带明确时点的设备清单",
+      "facts": [
+        "2026预算披露45个专业科室",
+        "2025年末实际开放床位931张；不代表空床",
+        "12个国家临床重点专科建设单位"
+      ],
+      "sources": [
+        "tibet",
+        "review",
+        "tibet_address",
+        "centers"
+      ],
+      "unknowns": [
+        "当前空床及ICU空床",
+        "专科医生当日排班",
+        "具体术式和接诊能力",
+        "转诊接收电话"
+      ],
+      "data_note": "部门及床位据2026年预算；专科设置不等于实时可开展某项治疗。"
+    },
+    {
+      "id": "lhasa-people",
+      "name": "拉萨市人民医院",
+      "short_name": "拉萨市人民医院",
+      "region": "拉萨市",
+      "origin_id": "lhasa",
+      "tier": 2,
+      "level": "三级甲等",
+      "role": "市级急救与综合诊疗",
+      "address": "拉萨市城关区北京中路1号",
+      "address_source": "lhasa",
+      "summary": "具备胸痛、卒中、创伤、危重孕产妇与新生儿五大中心建设基础。",
+      "departments": [
+        "消化内科",
+        "急诊科",
+        "妇产科",
+        "儿科"
+      ],
+      "capabilities": {
+        "basic": "lhasa",
+        "emergency": "centers",
+        "chest": "lhasa",
+        "stroke": "lhasa",
+        "trauma": "lhasa",
+        "obstetrics": "lhasa",
+        "pediatrics": "centers"
+      },
+      "beds": {
+        "value": 550,
+        "label": "编制床位",
+        "period": "高校公开介绍，统计时点未明",
+        "source": "lhasa"
+      },
+      "equipment": [
+        "128排螺旋CT",
+        "核磁共振",
+        "导管室"
+      ],
+      "equipment_note": "据高校医院介绍；运行状态需确认",
+      "facts": [
+        "消化内科为国家临床重点专科",
+        "2025年三甲复评审结论为三甲"
+      ],
+      "sources": [
+        "lhasa",
+        "review",
+        "centers"
+      ],
+      "unknowns": [
+        "当前空床",
+        "当日急救团队与介入排班",
+        "实时接诊状态",
+        "转诊接收电话"
+      ],
+      "data_note": "历史设备与床位信息仅作机构背景。"
+    },
+    {
+      "id": "shigatse-people",
+      "name": "日喀则市人民医院",
+      "short_name": "日喀则市人民医院",
+      "region": "日喀则市",
+      "origin_id": "shigatse",
+      "tier": 2,
+      "level": "三级甲等",
+      "role": "日喀则区域综合救治",
+      "address": "日喀则市桑珠孜区吉林南路（门牌待核实）",
+      "address_source": "shigatse",
+      "summary": "承担日喀则区域诊疗，纳入全区五大急救中心建设体系。",
+      "departments": [],
+      "capabilities": {
+        "basic": "review",
+        "emergency": "centers",
+        "chest": "centers",
+        "stroke": "centers",
+        "trauma": "centers",
+        "obstetrics": "centers",
+        "pediatrics": "centers"
+      },
+      "beds": null,
+      "equipment": [],
+      "equipment_note": "未取得足够新且可交叉核验的设备资料",
+      "facts": [
+        "2025年三甲复评审结论为三甲",
+        "公开报道确认五大中心建设；具体术式待确认"
+      ],
+      "sources": [
+        "review",
+        "centers",
+        "shigatse"
+      ],
+      "unknowns": [
+        "编制及开放床位最新值",
+        "当前空床",
+        "导管室与取栓团队实时可用性",
+        "转诊接收电话"
+      ],
+      "data_note": "机构等级采用卫健委资料；地址采用第三方，需院方复核。"
+    },
+    {
+      "id": "shannan-people",
+      "name": "山南市人民医院",
+      "short_name": "山南市人民医院",
+      "region": "山南市",
+      "origin_id": "shannan",
+      "tier": 2,
+      "level": "三级甲等",
+      "role": "山南区域急危重症救治",
+      "address": "山南市乃东区泽当镇格桑路5号（历史地址待复核）",
+      "address_source": "shannan_address",
+      "summary": "具有创伤救治中心建设基础，承担区域综合救治任务。",
+      "departments": [],
+      "capabilities": {
+        "basic": "shannan",
+        "emergency": "centers",
+        "chest": "centers",
+        "stroke": "centers",
+        "trauma": "shannan",
+        "obstetrics": "centers",
+        "pediatrics": "centers"
+      },
+      "beds": null,
+      "equipment": [],
+      "equipment_note": "未取得可核验的新近设备清单",
+      "facts": [
+        "2024年公开报道确认综合三甲及创伤中心建设",
+        "2025年公开报道纳入五大中心建设体系"
+      ],
+      "sources": [
+        "shannan",
+        "centers",
+        "shannan_address"
+      ],
+      "unknowns": [
+        "当前空床与输血资源",
+        "产科团队当日接诊能力",
+        "最新设备和床位规模",
+        "转诊接收电话"
+      ],
+      "data_note": "地址为2020年政府名单，出发前须确认院区。"
+    },
+    {
+      "id": "nyingchi-people",
+      "name": "林芝市人民医院",
+      "short_name": "林芝市人民医院",
+      "region": "林芝市",
+      "origin_id": "nyingchi",
+      "tier": 2,
+      "level": "三级甲等",
+      "role": "藏东南区域救治",
+      "address": "林芝市巴宜区澳门路（门牌待核实）",
+      "address_source": "nyingchi",
+      "summary": "具有骨科、妇产、重症及儿童救治基础，适合作为藏东南区域上转候选。",
+      "departments": [
+        "骨外科",
+        "妇产科",
+        "重症医学科",
+        "儿科"
+      ],
+      "capabilities": {
+        "basic": "nyingchi",
+        "emergency": "centers",
+        "chest": "nyingchi",
+        "stroke": "nyingchi",
+        "trauma": "nyingchi",
+        "obstetrics": "nyingchi",
+        "pediatrics": "nyingchi_child",
+        "icu": "nyingchi",
+        "orthopedics": "nyingchi"
+      },
+      "beds": {
+        "value": 300,
+        "label": "开放床位（历史规模）",
+        "period": "官网含2023年统计的介绍；时点待确认",
+        "source": "nyingchi"
+      },
+      "equipment": [
+        "DSA",
+        "1.5T / 3.0T磁共振",
+        "64排螺旋CT"
+      ],
+      "equipment_note": "官网历史资料，运行状态待确认",
+      "facts": [
+        "2025年院方报道危重儿童救治案例",
+        "官网介绍骨外科、妇产科、ICU等市级重点专科"
+      ],
+      "sources": [
+        "nyingchi",
+        "nyingchi_child",
+        "review",
+        "centers"
+      ],
+      "unknowns": [
+        "当前床位与PICU接收状态",
+        "骨科当日手术安排",
+        "专科救治团队排班",
+        "转诊接收电话"
+      ],
+      "data_note": "官网介绍页日期与正文年份不一致，床位标为历史规模。"
+    },
+    {
+      "id": "chamdo-people",
+      "name": "昌都市人民医院",
+      "short_name": "昌都市人民医院",
+      "region": "昌都市",
+      "origin_id": "chamdo",
+      "tier": 2,
+      "level": "三级甲等",
+      "role": "藏东区域综合救治",
+      "address": "昌都市卡若区（本轮未确认现院区详细地址）",
+      "address_source": "chamdo",
+      "summary": "区域综合医院，等级由卫健委复评审公开资料确认。",
+      "departments": [
+        "急救中心",
+        "妇产科",
+        "小儿科",
+        "皮肤科",
+        "ICU（2019资料）"
+      ],
+      "capabilities": {
+        "basic": "chamdo",
+        "emergency": "chamdo",
+        "skin": "chamdo",
+        "chest": "centers",
+        "stroke": "centers",
+        "trauma": "centers",
+        "obstetrics": "centers",
+        "pediatrics": "centers"
+      },
+      "beds": null,
+      "equipment": [],
+      "equipment_note": "未取得足够新且可信的设备清单",
+      "facts": [
+        "2025年三甲复评审结论为三甲",
+        "科室名单来源为2019年预算，需院方更新"
+      ],
+      "sources": [
+        "review",
+        "centers",
+        "chamdo"
+      ],
+      "unknowns": [
+        "现院区详细地址",
+        "最新科室、床位及设备",
+        "取栓与溶栓团队当日能力",
+        "转诊接收电话"
+      ],
+      "data_note": "检索到的疑似官网存在异地区号及备案混杂，未采用其联系方式。"
+    },
+    {
+      "id": "nagqu-people",
+      "name": "那曲市人民医院",
+      "short_name": "那曲市人民医院",
+      "region": "那曲市",
+      "origin_id": "nagqu",
+      "tier": 2,
+      "level": "三级甲等",
+      "role": "藏北区域综合救治",
+      "address": "那曲市色尼区浙江中路15号（第三方地址待复核）",
+      "address_source": "nagqu_address",
+      "summary": "藏北区域综合医院，辽宁组团式医疗援藏受援医院。",
+      "departments": [],
+      "capabilities": {
+        "basic": "nagqu",
+        "emergency": "centers",
+        "chest": "centers",
+        "stroke": "centers",
+        "trauma": "centers",
+        "obstetrics": "centers",
+        "pediatrics": "centers"
+      },
+      "beds": null,
+      "equipment": [],
+      "equipment_note": "未取得院方可确认的最新设备清单",
+      "facts": [
+        "2018年创建三甲，2025年政府报道再次确认",
+        "2025年公开资料确认五大中心建设"
+      ],
+      "sources": [
+        "nagqu",
+        "centers",
+        "nagqu_address"
+      ],
+      "unknowns": [
+        "高原病专科当日接诊能力",
+        "当前床位及氧疗资源",
+        "转运支持与道路条件",
+        "转诊接收电话"
+      ],
+      "data_note": "不依据高海拔地理位置自动推断高原病专科技能。"
+    },
+    {
+      "id": "ngari-people",
+      "name": "阿里地区人民医院",
+      "short_name": "阿里地区人民医院",
+      "region": "阿里地区",
+      "origin_id": "ngari",
+      "tier": 2,
+      "level": "三级甲等",
+      "role": "阿里区域综合诊疗与会诊",
+      "address": "阿里地区噶尔县狮泉河镇北京南路10号",
+      "address_source": "ngari_address",
+      "summary": "2025年12月晋升三甲，可作为阿里地区初诊评估与远程会诊节点。",
+      "departments": [],
+      "capabilities": {
+        "basic": "ngari",
+        "emergency": "ngari_address"
+      },
+      "beds": null,
+      "equipment": [],
+      "equipment_note": "未采用聚合站历史设备清单推断当日能力",
+      "facts": [
+        "2025年12月政府公告确认晋升三甲",
+        "公开报道已有远程会诊及协作介入实践；不代表全天可用"
+      ],
+      "sources": [
+        "ngari",
+        "ngari_address",
+        "centers"
+      ],
+      "unknowns": [
+        "五大中心最新认证情况",
+        "肿瘤等专科当前设置",
+        "当日介入和远程会诊状态",
+        "当前床位及转诊电话"
+      ],
+      "data_note": "旧资料中的三乙已被2025年公告替代；未将2025年7月五大中心结论外推至当前。"
+    },
+    {
+      "id": "damxung-people",
+      "name": "当雄县人民医院",
+      "short_name": "当雄县人民医院",
+      "region": "拉萨市",
+      "origin_id": "damxung",
+      "tier": 1,
+      "level": "二级乙等（2024决算口径）",
+      "role": "县域常见病与急诊初评",
+      "address": "拉萨市当雄县当曲河东路（门牌待核实）",
+      "address_source": "damxung_address",
+      "summary": "县域综合医院，适合作为常见病就近评估和急诊首诊候选。",
+      "departments": [
+        "内科",
+        "外科",
+        "妇科",
+        "儿科",
+        "急诊科",
+        "CT室",
+        "胃镜室"
+      ],
+      "capabilities": {
+        "basic": "damxung",
+        "emergency": "damxung"
+      },
+      "beds": {
+        "value": 63,
+        "label": "开放床位（历史规模）",
+        "period": "2024年决算",
+        "source": "damxung"
+      },
+      "equipment": [
+        "CT室",
+        "放射科",
+        "心电图"
+      ],
+      "equipment_note": "仅确认科室设置，未核验设备型号及运行状态",
+      "facts": [
+        "2024年法定床位30张、开放63张",
+        "2026年采购公告提供院内地址"
+      ],
+      "sources": [
+        "damxung",
+        "damxung_address"
+      ],
+      "unknowns": [
+        "医院等级是否后续变更",
+        "皮肤专科门诊及远程会诊",
+        "当前床位与急诊能力",
+        "转诊接收电话"
+      ],
+      "data_note": "本地皮疹推荐仅为综合门诊评估，不宣称设有皮肤专科。"
+    },
+    {
+      "id": "bomi-people",
+      "name": "波密县人民医院",
+      "short_name": "波密县人民医院",
+      "region": "林芝市",
+      "origin_id": "bomi",
+      "tier": 1,
+      "level": "二级综合（2024决算口径）",
+      "role": "县域初评与转诊衔接",
+      "address": "林芝市波密县扎木镇扎木路33号",
+      "address_source": "bomi_address",
+      "summary": "提供综合门诊和急诊评估，可先行评估是否需要转至市级医院。",
+      "departments": [
+        "综合门诊（内、外、妇、儿）",
+        "急诊科",
+        "放射科",
+        "B超室",
+        "检验科"
+      ],
+      "capabilities": {
+        "basic": "bomi",
+        "emergency": "bomi"
+      },
+      "beds": null,
+      "equipment": [
+        "放射科",
+        "B超室"
+      ],
+      "equipment_note": "2024决算有ICU建设采购，不据此认定ICU已运行",
+      "facts": [
+        "2024年度决算列有急诊科及综合门诊",
+        "2024年底救护车6辆为资产规模，不代表可调度数量"
+      ],
+      "sources": [
+        "bomi",
+        "bomi_address"
+      ],
+      "unknowns": [
+        "ICU实际运行状态",
+        "骨科与手术能力",
+        "当前床位及救护车调度状态",
+        "转诊接收电话"
+      ],
+      "data_note": "县医院用于初评，复杂外伤上转需确认林芝接收。"
+    }
+  ],
+  "cases": [
+    {
+      "id": "case-skin",
+      "name": "反复皮疹",
+      "subtitle": "当雄 · 轻症就近",
+      "initial": "皮",
+      "origin_id": "damxung",
+      "condition": "skin",
+      "severity": "mild",
+      "age": 32,
+      "pregnant": false,
+      "red_flags": [],
+      "description": "模拟患者，32岁。手臂反复瘙痒、局限红斑一周，无发热、无黏膜受累，生命体征稳定。疾病类别为预设，尚未确诊。"
+    },
+    {
+      "id": "case-altitude",
+      "name": "高原呼吸困难",
+      "subtitle": "那曲 · 优先急救",
+      "initial": "氧",
+      "origin_id": "nagqu",
+      "condition": "altitude",
+      "severity": "critical",
+      "age": 27,
+      "pregnant": false,
+      "red_flags": [
+        "breathing"
+      ],
+      "description": "模拟患者，27岁。进入高海拔地区两天后出现静息气促、咳嗽，症状进行性加重。需紧急评估高原肺水肿及其他病因。"
+    },
+    {
+      "id": "case-chest",
+      "name": "持续胸痛",
+      "subtitle": "日喀则 · 急症协作",
+      "initial": "心",
+      "origin_id": "shigatse",
+      "condition": "chest",
+      "severity": "severe",
+      "age": 61,
+      "pregnant": false,
+      "red_flags": [],
+      "description": "模拟患者，61岁。持续胸痛40分钟、伴冷汗，尚未完成心电图，需立即排查急性冠脉综合征等急症。"
+    },
+    {
+      "id": "case-stroke",
+      "name": "突发言语不清",
+      "subtitle": "昌都 · 时间敏感",
+      "initial": "脑",
+      "origin_id": "chamdo",
+      "condition": "stroke",
+      "severity": "severe",
+      "age": 68,
+      "pregnant": false,
+      "red_flags": [
+        "neurological"
+      ],
+      "description": "模拟患者，68岁。突发言语不清、右侧无力，最后正常时间约1小时前，卒中类型与治疗适应证待医生评估。"
+    },
+    {
+      "id": "case-maternal",
+      "name": "孕晚期出血",
+      "subtitle": "山南 · 危重孕产妇",
+      "initial": "孕",
+      "origin_id": "shannan",
+      "condition": "obstetrics",
+      "severity": "critical",
+      "age": 29,
+      "pregnant": true,
+      "red_flags": [
+        "bleeding"
+      ],
+      "description": "模拟患者，29岁，孕32周。突发明显阴道出血伴头晕，需立即启动孕产妇急救评估。"
+    },
+    {
+      "id": "case-trauma",
+      "name": "疑似小腿骨折",
+      "subtitle": "波密 · 分级上转",
+      "initial": "骨",
+      "origin_id": "bomi",
+      "condition": "trauma",
+      "severity": "moderate",
+      "age": 43,
+      "pregnant": false,
+      "red_flags": [],
+      "description": "模拟患者，43岁。跌倒后小腿肿痛、无法负重，无明显出血或意识异常，生命体征稳定，待影像检查。"
+    },
+    {
+      "id": "case-child",
+      "name": "儿童发热咳嗽",
+      "subtitle": "林芝 · 儿科匹配",
+      "initial": "儿",
+      "origin_id": "nyingchi",
+      "condition": "pediatrics",
+      "severity": "moderate",
+      "age": 7,
+      "pregnant": false,
+      "red_flags": [],
+      "description": "模拟患者，7岁。发热、咳嗽三天，精神稍差，无静息呼吸困难，需由儿科进一步检查，肺炎为待排诊断。"
+    },
+    {
+      "id": "case-oncology",
+      "name": "肿瘤进一步评估",
+      "subtitle": "阿里 · 会诊后上转",
+      "initial": "瘤",
+      "origin_id": "ngari",
+      "condition": "oncology",
+      "severity": "moderate",
+      "age": 55,
+      "pregnant": false,
+      "red_flags": [],
+      "description": "模拟患者，55岁。当地影像提示肺部占位，生命体征稳定，尚无病理结果，需要专科进一步诊断与方案评估。"
+    }
+  ]
+}

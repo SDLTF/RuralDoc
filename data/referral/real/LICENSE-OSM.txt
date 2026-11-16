@@ -1,0 +1,6 @@
+OpenStreetMap data © OpenStreetMap contributors.
+Available under the Open Data Commons Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+This directory includes the original OSM map extract and a JSON conversion.
+Hospital public-service profiles cite separate institutional sources in hospitals.json.

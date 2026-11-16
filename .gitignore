@@ -1,0 +1,48 @@
+# Raw data: ignore files but keep folder structure
+data/raw/**/*
+!data/raw/**/
+!data/raw/**/.gitkeep
+
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+var/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+/releases/
+
+# Virtual environments
+venv/
+.venv/
+
+# macOS system files
+.DS_Store
+
+# Optional: ignore generated outputs but keep folder
+outputs/*
+!outputs/.gitkeep
+
+# Derived image-embedding index (regenerate with scripts/build_embeddings.py)
+data/processed/images/embeddings*.npy
+data/processed/images/embeddings*_meta.csv
+data/processed/images/faiss*.index

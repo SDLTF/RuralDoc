@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#236450"><title>RuralDoc · 接诊与转诊</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet.css">
+  <link rel="stylesheet" href="/static/workbench.css?v=map-first-20261116">
+  <link rel="stylesheet" href="/static/dialogue.css?v=map-first-20261116">
+  <link rel="stylesheet" href="/static/quiet-workbench.css?v=map-first-20261116">
+  <script src="/static/vendor/leaflet.js" defer></script>
+  <script src="/static/dialogue.js?v=map-first-20261116" defer></script>
+  <script src="/static/real-geography.js?v=map-first-20261116" defer></script>
+  <script src="/static/workbench.js?v=map-first-20261116" defer></script>
+</head>
+<body class="quiet-workbench">
+  <header class="app-header">
+    <a class="quiet-brand" href="/workbench">RuralDoc <span>接诊与转诊</span></a>
+    <nav class="app-nav" aria-label="工作空间">
+      <button class="nav-button" data-tab="hospitals">转诊安排</button>
+      <button class="nav-button" data-tab="clinic">本次接诊</button>
+      <button class="nav-button" data-tab="resources">资源管理</button>
+    </nav>
+    <div class="app-header-actions">
+      <button class="text-button" data-history>接诊记录</button>
+      <button class="text-button" data-detail="settings">设置</button>
+      <button class="button secondary" id="newCase">新建接诊</button>
+    </div>
+  </header>
+  <div class="shell">
+    <section id="patientContext" class="patient-context" aria-label="当前患者"></section>
+    <main>
+      <div class="page-title"><div><h1 id="pageTitle">转诊安排</h1><p id="pageDescription"></p></div></div>
+      <div id="mainContent"></div>
+    </main>
+    <footer class="app-footer"><span>研究演示 · 真实医院与道路，患者及接收回执为模拟记录</span><button class="text-button" data-detail="about">数据范围</button></footer>
+  </div>
+  <dialog id="historyDialog" class="side-dialog" aria-labelledby="historyTitle">
+    <div class="dialog-head"><h2 id="historyTitle">接诊记录 <span id="patientCount">0</span></h2><button type="button" data-close-history aria-label="关闭接诊记录">×</button></div>
+    <label class="mobile-history" for="mobilePatientPicker">选择记录<select id="mobilePatientPicker"><option value="">选择已保存病例</option></select></label>
+    <div id="patientList" class="patient-list"></div>
+  </dialog>
+  <dialog id="detailDialog" class="side-dialog" aria-labelledby="detailTitle">
+    <div class="dialog-head"><h2 id="detailTitle"></h2><button type="button" data-close-detail aria-label="关闭详情">×</button></div>
+    <div id="detailContent"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="actionDialog">
+    <form id="actionForm">
+      <div class="dialog-head"><h2 id="dialogTitle"></h2><button type="button" id="closeDialog" aria-label="关闭">×</button></div>
+      <div id="dialogFields"></div>
+      <div class="dialog-actions"><button type="button" class="button secondary" id="cancelDialog">取消</button><button type="submit" class="button primary" id="confirmDialog">保存记录</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

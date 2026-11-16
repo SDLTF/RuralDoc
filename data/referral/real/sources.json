@@ -1,0 +1,38 @@
+{
+  "region": "林芝八一城区",
+  "bounds_south_west_north_east": [
+    29.6,
+    94.3,
+    29.72,
+    94.43
+  ],
+  "coordinate_system": "WGS84",
+  "roads_acquired": "downloaded-2026-11-16",
+  "road_source": "https://api.openstreetmap.org/api/0.6/map?bbox=94.30,29.60,94.43,29.72",
+  "hospital_point_source": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3Bnwr%5B%22amenity%22%3D%22hospital%22%5D%2829.35%2C93.9%2C30.05%2C94.85%29%3Bout+center+tags%3B",
+  "attribution": "© OpenStreetMap contributors",
+  "license": "ODbL 1.0",
+  "license_url": "https://www.openstreetmap.org/copyright",
+  "files": [
+    {
+      "name": "nyingchi_osm_map.xml",
+      "bytes": 2397104,
+      "sha256": "b472bc1ef894109105563ff02ae7ba3443fbe41c70f72668ba08e8c6700cca2b"
+    },
+    {
+      "name": "nyingchi_roads_osm.json",
+      "bytes": 1380764,
+      "sha256": "26583bc4a1a661626c777e8fc0a4e26f15cc295bf392f62a8fcbe1ad0e19d3c9"
+    },
+    {
+      "name": "nyingchi_hospital_osm.json",
+      "bytes": 1055,
+      "sha256": "f0f7d3b1f373bc4c5c4faded91d19cd3b8a0ae16003729136fa9b9f419e320cb"
+    },
+    {
+      "name": "hospitals.json",
+      "bytes": 2722,
+      "sha256": "9910230d179fbf3ea1408c41d2d1fdb80afdc168d6da96ac0e9c99a1dadd9e70"
+    }
+  ]
+}

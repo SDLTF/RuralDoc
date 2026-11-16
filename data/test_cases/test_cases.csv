@@ -1,0 +1,26 @@
+case_id,symptom_text,expected_disease,candidate_diseases
+TC001,"small round evenly brown mole on my arm, same for many years, no pain itch or bleeding",Melanocytic nevus,Melanocytic nevus;Melanoma;Seborrheic keratosis / benign keratosis-like lesion
+TC002,flesh coloured raised soft mole on my neck that has not changed in size or colour,Melanocytic nevus,Melanocytic nevus;Dermatofibroma;Seborrheic keratosis / benign keratosis-like lesion
+TC003,"dark mole on my back that grew bigger, changed shape, with an uneven border and mixed brown-black colours",Melanoma,Melanoma;Melanocytic nevus;Seborrheic keratosis / benign keratosis-like lesion
+TC004,new black patch on the sole of my foot with irregular edges that keeps changing,Melanoma,Melanoma;Melanocytic nevus;Dermatofibroma
+TC005,shiny pearly bump near my nose with tiny visible blood vessels that bleeds and will not heal,Basal cell carcinoma,Basal cell carcinoma;Squamous cell carcinoma;Actinic keratosis
+TC006,slow growing pink nodule on my cheek with a rolled shiny border,Basal cell carcinoma,Basal cell carcinoma;Actinic keratosis;Seborrheic keratosis / benign keratosis-like lesion
+TC007,rough dry scaly patch on my bald scalp that feels like sandpaper after years of sun,Actinic keratosis,Actinic keratosis;Squamous cell carcinoma;Basal cell carcinoma
+TC008,small gritty red scaly spots on the backs of my hands from long sun exposure,Actinic keratosis,Actinic keratosis;Squamous cell carcinoma;Seborrheic keratosis / benign keratosis-like lesion
+TC009,"firm growing scaly sore on my lower lip that crusts, bleeds and does not heal",Squamous cell carcinoma,Squamous cell carcinoma;Actinic keratosis;Basal cell carcinoma
+TC010,tender hard nodule on my ear with a crusted top that is enlarging,Squamous cell carcinoma,Squamous cell carcinoma;Basal cell carcinoma;Actinic keratosis
+TC011,warty greasy brown growth on my back that looks stuck on like it was pasted onto the skin,Seborrheic keratosis / benign keratosis-like lesion,Seborrheic keratosis / benign keratosis-like lesion;Melanocytic nevus;Melanoma
+TC012,"several well defined brown waxy bumps on my chest, not painful",Seborrheic keratosis / benign keratosis-like lesion,Seborrheic keratosis / benign keratosis-like lesion;Melanocytic nevus;Melanoma
+TC013,small firm brownish bump on my lower leg that dimples inward when I pinch it,Dermatofibroma,Dermatofibroma;Melanocytic nevus;Melanoma
+TC014,"hard pea sized nodule on my shin, present a long time, occasionally itchy",Dermatofibroma,Dermatofibroma;Melanocytic nevus;Seborrheic keratosis / benign keratosis-like lesion
+TC015,dry itchy red rash in the creases of my elbows and knees that flares up and keeps returning,Eczema,Eczema;Contact dermatitis;Psoriasis
+TC016,"very itchy dry scaly patches on my hands and face, worse in dry weather",Eczema,Eczema;Contact dermatitis;Tinea
+TC017,itchy red rash on my hands after handling pesticides and fertilizer in the field,Contact dermatitis,Contact dermatitis;Eczema;Tinea
+TC018,red itchy blistering rash exactly where a new metal watch strap touches my wrist,Contact dermatitis,Contact dermatitis;Eczema;Scabies
+TC019,"thick red plaques with silvery scales on my elbows, knees and scalp",Psoriasis,Psoriasis;Eczema;Tinea
+TC020,"well defined scaly red patches on my body with pitted, ridged fingernails",Psoriasis,Psoriasis;Eczema;Tinea
+TC021,itchy ring shaped rash with a raised scaly border and a clearing centre spreading on my thigh,Tinea,Tinea;Eczema;Psoriasis
+TC022,round red scaly itchy patch on my arm with an advancing edge after contact with a stray cat,Tinea,Tinea;Eczema;Contact dermatitis
+TC023,itchy scaly cracking rash between my toes and on the sole of my foot,Tinea,Tinea;Eczema;Psoriasis
+TC024,"intense itching all over that is worse at night, tiny bumps between my fingers, and my whole family is itching too",Scabies,Scabies;Eczema;Contact dermatitis
+TC025,"severe night time itch with thin burrow lines on my wrists and waistline, spreading through the household",Scabies,Scabies;Eczema;Contact dermatitis

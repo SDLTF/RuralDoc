@@ -1,0 +1,13 @@
+disease_id,disease_name,medical_category,subgroup,lookalike_group,image_available,image_sources,content_source,priority_group
+D001,Melanocytic nevus,Neoplastic lesions,Melanocytic lesions,Pigmented / suspicious lesions,yes,ISIC 2019; HAM10000; SD-198 related nevus subclasses,DermNet,Core overlap
+D002,Melanoma,Neoplastic lesions,Melanocytic lesions,Pigmented / suspicious lesions,yes,ISIC 2019; HAM10000; SD-198: Malignant_Melanoma; Lentigo_Maligna_Melanoma,DermNet,Core overlap
+D003,Basal cell carcinoma,Neoplastic lesions,Keratinocyte lesions,Suspicious / non-healing lesions,yes,ISIC 2019; HAM10000; SD-198: Basal_Cell_Carcinoma,DermNet,Core overlap
+D006,Actinic keratosis,Neoplastic lesions,Keratinocyte lesions,Keratotic / sun-damage lesions,yes,ISIC 2019; HAM10000; SD-198: Actinic_solar_Damage(Actinic_Keratosis),DermNet,Core overlap
+D007,Squamous cell carcinoma,Neoplastic lesions,Keratinocyte lesions,Keratotic / ulcerated suspicious lesions,yes,ISIC 2019; SD-198 related: Bowen's_Disease; Keratoacanthoma,DermNet,Core overlap
+D004,Seborrheic keratosis / benign keratosis-like lesion,Neoplastic lesions,Benign tumour-like lesions,Pigmented / keratotic look-alike lesions,yes,ISIC 2019; HAM10000; SD-198: Benign_Keratosis; Seborrheic_Keratosis,DermNet,Core overlap
+D005,Dermatofibroma,Neoplastic lesions,Benign tumour-like lesions,Pigmented / firm nodular lesions,yes,ISIC 2019; HAM10000; SD-198: Dermatofibroma,DermNet,Core overlap
+D008,Eczema,Inflammatory dermatoses,Eczematous dermatitis,Itchy red / scaly conditions,yes,SD-198: Eczema; Acute_Eczema; Dry_Skin_Eczema; Nummular_Eczema,DermNet,Rural-priority look-alike
+D011,Contact dermatitis,Inflammatory dermatoses,Contact / irritant dermatitis,Itchy red / scaly conditions,yes,SD-198: Allergic_Contact_Dermatitis,DermNet,Rural-priority look-alike
+D009,Psoriasis,Papulosquamous disorders,Psoriatic disorders,Itchy red / scaly conditions,yes,SD-198: Psoriasis; Guttate_Psoriasis; Inverse_Psoriasis; Scalp_Psoriasis,DermNet,Rural-priority look-alike
+D010,Tinea,Infectious dermatoses,Fungal infection,Itchy red / scaly conditions,yes,SD-198: Tinea_Corporis; Tinea_Cruris; Tinea_Faciale; Tinea_Manus; Tinea_Pedis,DermNet,Rural-priority look-alike
+D012,Scabies,Infectious dermatoses,Parasitic infestation,Itchy rash / infestation-related itch,yes,Mendeley Scabies Dataset: Scabies; Healthy,DermNet,Rural-priority look-alike

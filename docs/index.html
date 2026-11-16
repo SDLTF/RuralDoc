@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>RuralDoc Knowledge Graph</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --panel: rgba(255,255,255,0.92);
+    --panel-border: #dde3ea;
+    --ink: #1c2733;
+    --muted: #64748b;
+    --hair: #e2e8f0;
+    --shadow: 0 6px 24px rgba(15,23,42,0.10);
+
+    --c-root: #0f172a;
+    --c-category: #6d5ae6;
+    --c-subcategory: #2f7fd6;
+    --c-disease: #0d9488;
+    --c-symptom: #d97706;
+    --c-feature: #d6417f;
+    --c-difference: #16a34a;
+    --c-referral: #dc2626;
+    --c-similar: #7c5cf0;
+    --edge: #c3ccd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c1420;
+      --panel: rgba(19,28,40,0.92);
+      --panel-border: #263445;
+      --ink: #e6edf4;
+      --muted: #8ca0b6;
+      --hair: #22303f;
+      --shadow: 0 6px 28px rgba(0,0,0,0.45);
+
+      --c-root: #cbd5e1;
+      --c-category: #9b8bff;
+      --c-subcategory: #58a8ef;
+      --c-disease: #2dd4bf;
+      --c-symptom: #f5a623;
+      --c-feature: #f472b6;
+      --c-difference: #4ade80;
+      --c-referral: #f87171;
+      --c-similar: #a98bff;
+      --edge: #35485c;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f6f8; --panel: rgba(255,255,255,0.92); --panel-border: #dde3ea;
+    --ink: #1c2733; --muted: #64748b; --hair: #e2e8f0; --shadow: 0 6px 24px rgba(15,23,42,0.10);
+    --c-root:#0f172a; --c-category:#6d5ae6; --c-subcategory:#2f7fd6; --c-disease:#0d9488;
+    --c-symptom:#d97706; --c-feature:#d6417f; --c-difference:#16a34a; --c-referral:#dc2626;
+    --c-similar:#7c5cf0; --edge:#c3ccd6;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0c1420; --panel:rgba(19,28,40,0.92); --panel-border:#263445;
+    --ink:#e6edf4; --muted:#8ca0b6; --hair:#22303f; --shadow:0 6px 28px rgba(0,0,0,0.45);
+    --c-root:#cbd5e1; --c-category:#9b8bff; --c-subcategory:#58a8ef; --c-disease:#2dd4bf;
+    --c-symptom:#f5a623; --c-feature:#f472b6; --c-difference:#4ade80; --c-referral:#f87171;
+    --c-similar:#a98bff; --edge:#35485c;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink); overflow: hidden;
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: fixed; inset: 0; }
+  svg { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  svg.panning { cursor: grabbing; }
+
+  .panel {
+    position: fixed; top: 16px; left: 16px; width: 288px; max-height: calc(100vh - 32px);
+    overflow-y: auto; background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 14px; box-shadow: var(--shadow); backdrop-filter: blur(8px);
+    padding: 16px 16px 14px;
+  }
+  .title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 2px; }
+  .sub { font-size: 11.5px; color: var(--muted); margin: 0 0 14px; line-height: 1.45; }
+  .eyebrow {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--muted); margin: 14px 0 8px;
+  }
+  .legend { display: grid; gap: 7px; }
+  .legend-row, .toggle {
+    display: flex; align-items: center; gap: 9px; font-size: 12.5px; line-height: 1.2;
+  }
+  .toggle { cursor: pointer; user-select: none; padding: 3px 0; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .swatch-line { width: 16px; height: 0; border-top: 2px dashed var(--c-similar); flex: none; }
+  .count { margin-left: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .toggle input { accent-color: var(--c-disease); width: 15px; height: 15px; margin: 0; }
+  .toggle.off { opacity: 0.5; }
+
+  .btnrow { display: flex; gap: 8px; margin-top: 12px; }
+  button {
+    flex: 1; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink);
+    background: transparent; border: 1px solid var(--panel-border); border-radius: 8px;
+    padding: 7px 8px; cursor: pointer; transition: background .15s, border-color .15s;
+  }
+  button:hover { border-color: var(--c-disease); }
+  button:focus-visible { outline: 2px solid var(--c-disease); outline-offset: 2px; }
+
+  .hint { font-size: 10.5px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+  .hint b { color: var(--ink); font-weight: 600; }
+
+  .node-label { font-size: 11px; font-weight: 600; fill: var(--ink); pointer-events: none; paint-order: stroke; }
+  .node-label.small { font-size: 9px; font-weight: 500; }
+  .label-halo { stroke: var(--bg); stroke-width: 3.5px; }
+
+  #tip {
+    position: fixed; z-index: 20; pointer-events: none; opacity: 0; transform: translateY(4px);
+    transition: opacity .12s; max-width: 300px; background: var(--panel);
+    border: 1px solid var(--panel-border); border-radius: 9px; box-shadow: var(--shadow);
+    padding: 8px 11px; font-size: 12px; line-height: 1.4;
+  }
+  #tip .tt-type { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 3px; }
+  #tip .tt-label { color: var(--ink); }
+
+  .theme-toggle {
+    position: fixed; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 10px;
+    display: grid; place-items: center; background: var(--panel); border: 1px solid var(--panel-border);
+    box-shadow: var(--shadow); cursor: pointer; font-size: 16px; padding: 0;
+  }
+  circle.node { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (max-width: 560px) { .panel { width: calc(100vw - 32px); max-height: 44vh; } }
+</style>
+</head>
+<body>
+
+
+<div id="stage">
+  <svg id="svg" aria-label="RuralDoc knowledge graph">
+    <g id="viewport">
+      <g id="links"></g>
+      <g id="nodes"></g>
+      <g id="labels"></g>
+    </g>
+  </svg>
+</div>
+
+<button class="theme-toggle" id="themeBtn" aria-label="Toggle light/dark">◑</button>
+
+<div class="panel">
+  <p class="title">RuralDoc Knowledge Graph</p>
+  <p class="sub">12 skin diseases organized by visual/clinical similarity, with symptoms, features, differences, referral rules, and look-alike links.</p>
+
+  <div class="eyebrow">Node types</div>
+  <div class="legend" id="legend"></div>
+
+  <div class="eyebrow">Show detail layers</div>
+  <div id="toggles"></div>
+
+  <div class="btnrow">
+    <button id="showAll">Show all</button>
+    <button id="reset">Reset view</button>
+  </div>
+
+  <p class="hint"><b>Click</b> a disease to isolate its facts &amp; look-alikes. <b>Drag</b> nodes, <b>scroll</b> to zoom, drag background to pan.</p>
+</div>
+
+<div id="tip"><div class="tt-type"></div><div class="tt-label"></div></div>
+
+<script>
+const DATA = {"nodes": [{"id": "Skin disease", "label": "Skin disease", "type": "root", "parent": null}, {"id": "Infectious dermatoses", "label": "Infectious dermatoses", "type": "category", "parent": null}, {"id": "Inflammatory dermatoses", "label": "Inflammatory dermatoses", "type": "category", "parent": null}, {"id": "Neoplastic lesions", "label": "Neoplastic lesions", "type": "category", "parent": null}, {"id": "Papulosquamous disorders", "label": "Papulosquamous disorders", "type": "category", "parent": null}, {"id": "Melanocytic lesions", "label": "Melanocytic lesions", "type": "subcategory", "parent": null}, {"id": "Melanocytic nevus", "label": "Melanocytic nevus", "type": "disease", "parent": null}, {"id": "Melanoma", "label": "Melanoma", "type": "disease", "parent": null}, {"id": "Keratinocyte lesions", "label": "Keratinocyte lesions", "type": "subcategory", "parent": null}, {"id": "Basal cell carcinoma", "label": "Basal cell carcinoma", "type": "disease", "parent": null}, {"id": "Actinic keratosis", "label": "Actinic keratosis", "type": "disease", "parent": null}, {"id": "Squamous cell carcinoma", "label": "Squamous cell carcinoma", "type": "disease", "parent": null}, {"id": "Benign tumour-like lesions", "label": "Benign tumour-like lesions", "type": "subcategory", "parent": null}, {"id": "Seborrheic keratosis / benign keratosis-like lesion", "label": "Seborrheic keratosis / benign keratosis-like lesion", "type": "disease", "parent": null}, {"id": "Dermatofibroma", "label": "Dermatofibroma", "type": "disease", "parent": null}, {"id": "Eczematous dermatitis", "label": "Eczematous dermatitis", "type": "subcategory", "parent": null}, {"id": "Eczema", "label": "Eczema", "type": "disease", "parent": null}, {"id": "Contact / irritant dermatitis", "label": "Contact / irritant dermatitis", "type": "subcategory", "parent": null}, {"id": "Contact dermatitis", "label": "Contact dermatitis", "type": "disease", "parent": null}, {"id": "Psoriatic disorders", "label": "Psoriatic disorders", "type": "subcategory", "parent": null}, {"id": "Psoriasis", "label": "Psoriasis", "type": "disease", "parent": null}, {"id": "Fungal infection", "label": "Fungal infection", "type": "subcategory", "parent": null}, {"id": "Tinea", "label": "Tinea", "type": "disease", "parent": null}, {"id": "Parasitic infestation", "label": "Parasitic infestation", "type": "subcategory", "parent": null}, {"id": "Scabies", "label": "Scabies", "type": "disease", "parent": null}, {"id": "Melanocytic nevus|has_symptom|usually asymptomatic", "label": "usually asymptomatic", "type": "symptom", "parent": "Melanocytic nevus"}, {"id": "Melanocytic nevus|has_symptom|may become irritated", "label": "may become irritated", "type": "symptom", "parent": "Melanocytic nevus"}, {"id": "Melanocytic nevus|has_symptom|may be itchy if associated with surrounding eczema", "label": "may be itchy if associated with surrounding eczema", "type": "symptom", "parent": "Melanocytic nevus"}, {"id": "Melanocytic nevus|has_symptom|concern arises when lesion changes", "label": "concern arises when lesion changes", "type": "symptom", "parent": "Melanocytic nevus"}, {"id": "Melanocytic nevus|has_visual_feature|flat or raised mole", "label": "flat or raised mole", "type": "feature", "parent": "Melanocytic nevus"}, {"id": "Melanocytic nevus|has_visual_feature|round or oval but variable shape", "label": "round or oval but variable shape", "type": "feature", "parent": "Melanocytic nevus"}, {"id": "Melanocytic nevus|has_visual_feature|colour may be pink, flesh-coloured, light brown, dark brown, blue, black, or mixed depending on type and skin tone", "label": "colour may be pink, flesh-coloured, light brown, dark brown, blue, black, or mixed depending on type and skin tone", "type": "feature", "parent": "Melanocytic nevus"}, {"id": "Melanocytic nevus|key_diagnostic_difference|typically stable and relatively uniform compared with melanoma", "label": "typically stable and relatively uniform compared with melanoma", "type": "difference", "parent": "Melanocytic nevus"}, {"id": "Melanocytic nevus|key_diagnostic_difference|suspicious clues include change in size, shape, colour or structure, ugly duckling appearance, ABCD features, bleeding, crusting, or new adult-onset lesion", "label": "suspicious clues include change in size, shape, colour or structure, ugly duckling appearance, ABCD features, bleeding, crusting, or new adult-onset lesion", "type": "difference", "parent": "Melanocytic nevus"}, {"id": "Melanocytic nevus|requires_referral_if|refer/seek dermatology review if lesion changes, has ABCD features, is an ugly duckling, bleeds, crusts, becomes itchy, or appears newly in later adult life", "label": "refer/seek dermatology review if lesion changes, has ABCD features, is an ugly duckling, bleeds, crusts, becomes itchy, or appears newly in later adult life", "type": "referral", "parent": "Melanocytic nevus"}, {"id": "Melanoma|has_symptom|may be asymptomatic early", "label": "may be asymptomatic early", "type": "symptom", "parent": "Melanoma"}, {"id": "Melanoma|has_symptom|history of change is important", "label": "history of change is important", "type": "symptom", "parent": "Melanoma"}, {"id": "Melanoma|has_symptom|may bleed, crust, ulcerate, itch, or enlarge", "label": "may bleed, crust, ulcerate, itch, or enlarge", "type": "symptom", "parent": "Melanoma"}, {"id": "Melanoma|has_visual_feature|asymmetric or changing pigmented lesion", "label": "asymmetric or changing pigmented lesion", "type": "feature", "parent": "Melanoma"}, {"id": "Melanoma|has_visual_feature|irregular border", "label": "irregular border", "type": "feature", "parent": "Melanoma"}, {"id": "Melanoma|has_visual_feature|colour variation including tan, dark brown, black, blue, red, grey, or amelanotic/light areas", "label": "colour variation including tan, dark brown, black, blue, red, grey, or amelanotic/light areas", "type": "feature", "parent": "Melanoma"}, {"id": "Melanoma|has_visual_feature|disordered structure", "label": "disordered structure", "type": "feature", "parent": "Melanoma"}, {"id": "Melanoma|key_diagnostic_difference|evolving lesion, ugly duckling sign, ABCDE pattern, disordered structure, new or changing pigmented lesion, possible regression or mixed colours", "label": "evolving lesion, ugly duckling sign, ABCDE pattern, disordered structure, new or changing pigmented lesion, possible regression or mixed colours", "type": "difference", "parent": "Melanoma"}, {"id": "Melanoma|requires_referral_if|urgent referral if melanoma is suspected, especially changing pigmented lesion, ABCDE features, ulceration/bleeding, or lesion unlike others", "label": "urgent referral if melanoma is suspected, especially changing pigmented lesion, ABCDE features, ulceration/bleeding, or lesion unlike others", "type": "referral", "parent": "Melanoma"}, {"id": "Basal cell carcinoma|has_symptom|often asymptomatic", "label": "often asymptomatic", "type": "symptom", "parent": "Basal cell carcinoma"}, {"id": "Basal cell carcinoma|has_symptom|may spontaneously bleed, crust, ulcerate, or fail to heal", "label": "may spontaneously bleed, crust, ulcerate, or fail to heal", "type": "symptom", "parent": "Basal cell carcinoma"}, {"id": "Basal cell carcinoma|has_visual_feature|slow-growing plaque or nodule", "label": "slow-growing plaque or nodule", "type": "feature", "parent": "Basal cell carcinoma"}, {"id": "Basal cell carcinoma|has_visual_feature|skin-coloured, pink, or pigmented", "label": "skin-coloured, pink, or pigmented", "type": "feature", "parent": "Basal cell carcinoma"}, {"id": "Basal cell carcinoma|has_visual_feature|shiny or pearly nodule", "label": "shiny or pearly nodule", "type": "feature", "parent": "Basal cell carcinoma"}, {"id": "Basal cell carcinoma|has_visual_feature|rolled edge", "label": "rolled edge", "type": "feature", "parent": "Basal cell carcinoma"}, {"id": "Basal cell carcinoma|key_diagnostic_difference|pearly/rolled border, telangiectasia, recurrent bleeding or ulceration, slow persistent growth, non-healing lesion", "label": "pearly/rolled border, telangiectasia, recurrent bleeding or ulceration, slow persistent growth, non-healing lesion", "type": "difference", "parent": "Basal cell carcinoma"}, {"id": "Basal cell carcinoma|requires_referral_if|refer if a lesion is persistent, enlarging, bleeding, ulcerated, recurrent, located on high-risk facial sites, or suspected to be an aggressive subtype", "label": "refer if a lesion is persistent, enlarging, bleeding, ulcerated, recurrent, located on high-risk facial sites, or suspected to be an aggressive subtype", "type": "referral", "parent": "Basal cell carcinoma"}, {"id": "Actinic keratosis|has_symptom|may be asymptomatic", "label": "may be asymptomatic", "type": "symptom", "parent": "Actinic keratosis"}, {"id": "Actinic keratosis|has_symptom|may feel rough/gritty or be tender", "label": "may feel rough/gritty or be tender", "type": "symptom", "parent": "Actinic keratosis"}, {"id": "Actinic keratosis|has_symptom|concern increases if tender, thickened, ulcerated, or enlarging", "label": "concern increases if tender, thickened, ulcerated, or enlarging", "type": "symptom", "parent": "Actinic keratosis"}, {"id": "Actinic keratosis|has_visual_feature|flat or thickened papule/plaque", "label": "flat or thickened papule/plaque", "type": "feature", "parent": "Actinic keratosis"}, {"id": "Actinic keratosis|has_visual_feature|white/yellow scaly, warty, horny, red, skin-coloured, or pigmented", "label": "white/yellow scaly, warty, horny, red, skin-coloured, or pigmented", "type": "feature", "parent": "Actinic keratosis"}, {"id": "Actinic keratosis|has_visual_feature|rough scale or hyperkeratosis", "label": "rough scale or hyperkeratosis", "type": "feature", "parent": "Actinic keratosis"}, {"id": "Actinic keratosis|key_diagnostic_difference|rough gritty sun-damaged scaly spot", "label": "rough gritty sun-damaged scaly spot", "type": "difference", "parent": "Actinic keratosis"}, {"id": "Actinic keratosis|key_diagnostic_difference|often multiple", "label": "often multiple", "type": "difference", "parent": "Actinic keratosis"}, {"id": "Actinic keratosis|key_diagnostic_difference|linked to SCC risk", "label": "linked to SCC risk", "type": "difference", "parent": "Actinic keratosis"}, {"id": "Actinic keratosis|requires_referral_if|refer/biopsy if lesion is tender, thickened, ulcerated, enlarging, treatment-resistant, or clinically suspicious for SCC", "label": "refer/biopsy if lesion is tender, thickened, ulcerated, enlarging, treatment-resistant, or clinically suspicious for SCC", "type": "referral", "parent": "Actinic keratosis"}, {"id": "Squamous cell carcinoma|has_symptom|enlarging lesion over weeks to months", "label": "enlarging lesion over weeks to months", "type": "symptom", "parent": "Squamous cell carcinoma"}, {"id": "Squamous cell carcinoma|has_symptom|often tender or painful", "label": "often tender or painful", "type": "symptom", "parent": "Squamous cell carcinoma"}, {"id": "Squamous cell carcinoma|has_symptom|may ulcerate or bleed", "label": "may ulcerate or bleed", "type": "symptom", "parent": "Squamous cell carcinoma"}, {"id": "Squamous cell carcinoma|has_visual_feature|scaly or crusted enlarging lump", "label": "scaly or crusted enlarging lump", "type": "feature", "parent": "Squamous cell carcinoma"}, {"id": "Squamous cell carcinoma|has_visual_feature|keratinising nodule, cutaneous horn-like lesion, crusted plaque, ulcerated tumour, or warty/verrucous growth", "label": "keratinising nodule, cutaneous horn-like lesion, crusted plaque, ulcerated tumour, or warty/verrucous growth", "type": "feature", "parent": "Squamous cell carcinoma"}, {"id": "Squamous cell carcinoma|key_diagnostic_difference|rapidly enlarging scaly/crusted tender lump", "label": "rapidly enlarging scaly/crusted tender lump", "type": "difference", "parent": "Squamous cell carcinoma"}, {"id": "Squamous cell carcinoma|key_diagnostic_difference|ulceration", "label": "ulceration", "type": "difference", "parent": "Squamous cell carcinoma"}, {"id": "Squamous cell carcinoma|key_diagnostic_difference|arises in sun-damaged skin", "label": "arises in sun-damaged skin", "type": "difference", "parent": "Squamous cell carcinoma"}, {"id": "Squamous cell carcinoma|requires_referral_if|urgent referral if enlarging painful scaly/crusted or ulcerated lesion, high-risk site, size >=2 cm, immunosuppression, suspected invasion, or recurrent tumour", "label": "urgent referral if enlarging painful scaly/crusted or ulcerated lesion, high-risk site, size >=2 cm, immunosuppression, suspected invasion, or recurrent tumour", "type": "referral", "parent": "Squamous cell carcinoma"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|has_symptom|usually asymptomatic", "label": "usually asymptomatic", "type": "symptom", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|has_symptom|may itch, catch on clothing, become irritated, red, crusted, or inflamed", "label": "may itch, catch on clothing, become irritated, red, crusted, or inflamed", "type": "symptom", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|has_visual_feature|flat or raised papule/plaque", "label": "flat or raised papule/plaque", "type": "feature", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|has_visual_feature|waxy, smooth, warty, or keratotic surface", "label": "waxy, smooth, warty, or keratotic surface", "type": "feature", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|has_visual_feature|skin-coloured, yellow, grey, light brown, dark brown, black, or mixed colours", "label": "skin-coloured, yellow, grey, light brown, dark brown, black, or mixed colours", "type": "feature", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|has_visual_feature|stuck-on appearance", "label": "stuck-on appearance", "type": "feature", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|key_diagnostic_difference|well-demarcated stuck-on warty plaque", "label": "well-demarcated stuck-on warty plaque", "type": "difference", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|key_diagnostic_difference|dermoscopy may show milia-like clods and cerebriform ridges/furrows", "label": "dermoscopy may show milia-like clods and cerebriform ridges/furrows", "type": "difference", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|key_diagnostic_difference|can mimic melanoma, BCC, or SCC", "label": "can mimic melanoma, BCC, or SCC", "type": "difference", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Seborrheic keratosis / benign keratosis-like lesion|requires_referral_if|seek review if lesion is atypical, rapidly changing, bleeding, ulcerated, highly inflamed, or hard to distinguish from skin cancer", "label": "seek review if lesion is atypical, rapidly changing, bleeding, ulcerated, highly inflamed, or hard to distinguish from skin cancer", "type": "referral", "parent": "Seborrheic keratosis / benign keratosis-like lesion"}, {"id": "Dermatofibroma|has_symptom|usually asymptomatic", "label": "usually asymptomatic", "type": "symptom", "parent": "Dermatofibroma"}, {"id": "Dermatofibroma|has_symptom|sometimes painful, tender, or itchy", "label": "sometimes painful, tender, or itchy", "type": "symptom", "parent": "Dermatofibroma"}, {"id": "Dermatofibroma|has_symptom|may be traumatised by shaving or friction", "label": "may be traumatised by shaving or friction", "type": "symptom", "parent": "Dermatofibroma"}, {"id": "Dermatofibroma|has_visual_feature|firm papule or nodule", "label": "firm papule or nodule", "type": "feature", "parent": "Dermatofibroma"}, {"id": "Dermatofibroma|has_visual_feature|often 0.5-1.5 cm", "label": "often 0.5-1.5 cm", "type": "feature", "parent": "Dermatofibroma"}, {"id": "Dermatofibroma|has_visual_feature|colour ranges from pink or light brown to dark brown/black depending on skin tone", "label": "colour ranges from pink or light brown to dark brown/black depending on skin tone", "type": "feature", "parent": "Dermatofibroma"}, {"id": "Dermatofibroma|has_visual_feature|may have paler centre", "label": "may have paler centre", "type": "feature", "parent": "Dermatofibroma"}, {"id": "Dermatofibroma|key_diagnostic_difference|firm lesion tethered to skin surface with dimple/pinch sign", "label": "firm lesion tethered to skin surface with dimple/pinch sign", "type": "difference", "parent": "Dermatofibroma"}, {"id": "Dermatofibroma|key_diagnostic_difference|central white area with surrounding pigment network may be seen on dermoscopy", "label": "central white area with surrounding pigment network may be seen on dermoscopy", "type": "difference", "parent": "Dermatofibroma"}, {"id": "Dermatofibroma|requires_referral_if|biopsy/refer if recent enlargement, ulceration, asymmetry, unusual colours/structures, or concern for dermatofibrosarcoma protuberans or melanoma", "label": "biopsy/refer if recent enlargement, ulceration, asymmetry, unusual colours/structures, or concern for dermatofibrosarcoma protuberans or melanoma", "type": "referral", "parent": "Dermatofibroma"}, {"id": "Eczema|has_symptom|itching, dry skin, flares and remission", "label": "itching, dry skin, flares and remission", "type": "symptom", "parent": "Eczema"}, {"id": "Eczema|has_symptom|may crack, weep, crust, blister, or become thickened from chronic rubbing", "label": "may crack, weep, crust, blister, or become thickened from chronic rubbing", "type": "symptom", "parent": "Eczema"}, {"id": "Eczema|has_visual_feature|acute red weeping/crusted dermatitis with vesicles or bullae", "label": "acute red weeping/crusted dermatitis with vesicles or bullae", "type": "feature", "parent": "Eczema"}, {"id": "Eczema|has_visual_feature|chronic thickened lichenified scaly plaques", "label": "chronic thickened lichenified scaly plaques", "type": "feature", "parent": "Eczema"}, {"id": "Eczema|has_visual_feature|fissures", "label": "fissures", "type": "feature", "parent": "Eczema"}, {"id": "Eczema|has_visual_feature|patchy scale and serocrust possible", "label": "patchy scale and serocrust possible", "type": "feature", "parent": "Eczema"}, {"id": "Eczema|key_diagnostic_difference|chronic or recurrent itch with dry skin", "label": "chronic or recurrent itch with dry skin", "type": "difference", "parent": "Eczema"}, {"id": "Eczema|key_diagnostic_difference|flexural pattern", "label": "flexural pattern", "type": "difference", "parent": "Eczema"}, {"id": "Eczema|key_diagnostic_difference|lichenification from scratching", "label": "lichenification from scratching", "type": "difference", "parent": "Eczema"}, {"id": "Eczema|requires_referral_if|seek care if widespread/severe, infected, weeping/crusted, painful, sleep-disrupting, treatment-resistant, or suspected eczema herpeticum", "label": "seek care if widespread/severe, infected, weeping/crusted, painful, sleep-disrupting, treatment-resistant, or suspected eczema herpeticum", "type": "referral", "parent": "Eczema"}, {"id": "Contact dermatitis|has_symptom|nearly always itchy", "label": "nearly always itchy", "type": "symptom", "parent": "Contact dermatitis"}, {"id": "Contact dermatitis|has_symptom|may be acute or chronic", "label": "may be acute or chronic", "type": "symptom", "parent": "Contact dermatitis"}, {"id": "Contact dermatitis|has_symptom|may involve burning, irritation, cracking, or weeping depending on severity", "label": "may involve burning, irritation, cracking, or weeping depending on severity", "type": "symptom", "parent": "Contact dermatitis"}, {"id": "Contact dermatitis|has_visual_feature|variable shape", "label": "variable shape", "type": "feature", "parent": "Contact dermatitis"}, {"id": "Contact dermatitis|has_visual_feature|redness, small or large blisters, swelling, dryness, scale, fissures, lichenification, pigment change", "label": "redness, small or large blisters, swelling, dryness, scale, fissures, lichenification, pigment change", "type": "feature", "parent": "Contact dermatitis"}, {"id": "Contact dermatitis|has_visual_feature|scratch marks, crusting, or pustules if secondarily infected", "label": "scratch marks, crusting, or pustules if secondarily infected", "type": "feature", "parent": "Contact dermatitis"}, {"id": "Contact dermatitis|key_diagnostic_difference|rash occurs where skin contacted suspected agent and spares non-contact areas", "label": "rash occurs where skin contacted suspected agent and spares non-contact areas", "type": "difference", "parent": "Contact dermatitis"}, {"id": "Contact dermatitis|key_diagnostic_difference|occupational or household exposure clue", "label": "occupational or household exposure clue", "type": "difference", "parent": "Contact dermatitis"}, {"id": "Contact dermatitis|key_diagnostic_difference|allergic type may spread beyond contact borders", "label": "allergic type may spread beyond contact borders", "type": "difference", "parent": "Contact dermatitis"}, {"id": "Contact dermatitis|requires_referral_if|refer/seek care if severe, persistent, occupational, spreading, infected, recurrent, or if patch testing is needed to identify allergen", "label": "refer/seek care if severe, persistent, occupational, spreading, infected, recurrent, or if patch testing is needed to identify allergen", "type": "referral", "parent": "Contact dermatitis"}, {"id": "Psoriasis|has_symptom|itch may be mild or severe", "label": "itch may be mild or severe", "type": "symptom", "parent": "Psoriasis"}, {"id": "Psoriasis|has_symptom|painful fissures may occur, especially palms/soles", "label": "painful fissures may occur, especially palms/soles", "type": "symptom", "parent": "Psoriasis"}, {"id": "Psoriasis|has_symptom|may have nail changes or joint symptoms", "label": "may have nail changes or joint symptoms", "type": "symptom", "parent": "Psoriasis"}, {"id": "Psoriasis|has_visual_feature|symmetrical, well-demarcated red plaques with silvery-white scale", "label": "symmetrical, well-demarcated red plaques with silvery-white scale", "type": "feature", "parent": "Psoriasis"}, {"id": "Psoriasis|has_visual_feature|thick plaques", "label": "thick plaques", "type": "feature", "parent": "Psoriasis"}, {"id": "Psoriasis|has_visual_feature|pinpoint bleeding after scale removal may occur", "label": "pinpoint bleeding after scale removal may occur", "type": "feature", "parent": "Psoriasis"}, {"id": "Psoriasis|has_visual_feature|variants include guttate, flexural, scalp, palmoplantar, nail, and erythrodermic patterns", "label": "variants include guttate, flexural, scalp, palmoplantar, nail, and erythrodermic patterns", "type": "feature", "parent": "Psoriasis"}, {"id": "Psoriasis|key_diagnostic_difference|persistent, clearly defined plaques with silvery scale", "label": "persistent, clearly defined plaques with silvery scale", "type": "difference", "parent": "Psoriasis"}, {"id": "Psoriasis|key_diagnostic_difference|common on elbows/knees/scalp", "label": "common on elbows/knees/scalp", "type": "difference", "parent": "Psoriasis"}, {"id": "Psoriasis|key_diagnostic_difference|Koebner phenomenon", "label": "Koebner phenomenon", "type": "difference", "parent": "Psoriasis"}, {"id": "Psoriasis|requires_referral_if|refer if extensive, severe, painful, pustular/erythrodermic, associated with joint symptoms, affecting high-impact sites, or not responding to topical care", "label": "refer if extensive, severe, painful, pustular/erythrodermic, associated with joint symptoms, affecting high-impact sites, or not responding to topical care", "type": "referral", "parent": "Psoriasis"}, {"id": "Tinea|has_symptom|itch is common", "label": "itch is common", "type": "symptom", "parent": "Tinea"}, {"id": "Tinea|has_symptom|rash spreads outward", "label": "rash spreads outward", "type": "symptom", "parent": "Tinea"}, {"id": "Tinea|has_symptom|contagious and may spread to other body sites or close contacts", "label": "contagious and may spread to other body sites or close contacts", "type": "symptom", "parent": "Tinea"}, {"id": "Tinea|has_visual_feature|solitary or multiple circular red patches", "label": "solitary or multiple circular red patches", "type": "feature", "parent": "Tinea"}, {"id": "Tinea|has_visual_feature|raised scaly leading edge", "label": "raised scaly leading edge", "type": "feature", "parent": "Tinea"}, {"id": "Tinea|has_visual_feature|ring-shaped lesion with central clearing or hypopigmentation", "label": "ring-shaped lesion with central clearing or hypopigmentation", "type": "feature", "parent": "Tinea"}, {"id": "Tinea|has_visual_feature|papular or pustular border", "label": "papular or pustular border", "type": "feature", "parent": "Tinea"}, {"id": "Tinea|key_diagnostic_difference|annular/ring-shaped rash with raised scaly border and central clearing", "label": "annular/ring-shaped rash with raised scaly border and central clearing", "type": "difference", "parent": "Tinea"}, {"id": "Tinea|key_diagnostic_difference|asymmetrical spread", "label": "asymmetrical spread", "type": "difference", "parent": "Tinea"}, {"id": "Tinea|key_diagnostic_difference|may be worsened or masked by topical steroids as tinea incognito", "label": "may be worsened or masked by topical steroids as tinea incognito", "type": "difference", "parent": "Tinea"}, {"id": "Tinea|requires_referral_if|seek care if extensive, recurrent, immunosuppressed, hair-bearing/invasive, not improving with topical treatment, or showing secondary bacterial infection", "label": "seek care if extensive, recurrent, immunosuppressed, hair-bearing/invasive, not improving with topical treatment, or showing secondary bacterial infection", "type": "referral", "parent": "Tinea"}, {"id": "Scabies|has_symptom|intense itching", "label": "intense itching", "type": "symptom", "parent": "Scabies"}, {"id": "Scabies|has_symptom|widespread itchy rash", "label": "widespread itchy rash", "type": "symptom", "parent": "Scabies"}, {"id": "Scabies|has_symptom|close contacts may itch", "label": "close contacts may itch", "type": "symptom", "parent": "Scabies"}, {"id": "Scabies|has_symptom|sleep disturbance may occur", "label": "sleep disturbance may occur", "type": "symptom", "parent": "Scabies"}, {"id": "Scabies|has_visual_feature|symmetrical itchy rash", "label": "symmetrical itchy rash", "type": "feature", "parent": "Scabies"}, {"id": "Scabies|has_visual_feature|burrows, papules, nodules, excoriations, eczematous eruption", "label": "burrows, papules, nodules, excoriations, eczematous eruption", "type": "feature", "parent": "Scabies"}, {"id": "Scabies|has_visual_feature|may involve hands, wrists, axillae, thighs, buttocks, waist, soles, areola/vulva, penis/scrotum", "label": "may involve hands, wrists, axillae, thighs, buttocks, waist, soles, areola/vulva, penis/scrotum", "type": "feature", "parent": "Scabies"}, {"id": "Scabies|has_visual_feature|neck/head usually spared except infants, elderly, immunocompromised, or crusted scabies", "label": "neck/head usually spared except infants, elderly, immunocompromised, or crusted scabies", "type": "feature", "parent": "Scabies"}, {"id": "Scabies|key_diagnostic_difference|intense itch plus typical distribution and positive contact history", "label": "intense itch plus typical distribution and positive contact history", "type": "difference", "parent": "Scabies"}, {"id": "Scabies|key_diagnostic_difference|burrows", "label": "burrows", "type": "difference", "parent": "Scabies"}, {"id": "Scabies|key_diagnostic_difference|household/close-contact clustering", "label": "household/close-contact clustering", "type": "difference", "parent": "Scabies"}, {"id": "Scabies|requires_referral_if|seek care if widespread intense itch with close contacts, crusting, immunosuppression, infant/elderly involvement, secondary infection, pustules, fever, or treatment failure", "label": "seek care if widespread intense itch with close contacts, crusting, immunosuppression, infant/elderly involvement, secondary infection, pustules, fever, or treatment failure", "type": "referral", "parent": "Scabies"}], "links": [{"source": "Skin disease", "target": "Infectious dermatoses", "rel": "has_category"}, {"source": "Skin disease", "target": "Inflammatory dermatoses", "rel": "has_category"}, {"source": "Skin disease", "target": "Neoplastic lesions", "rel": "has_category"}, {"source": "Skin disease", "target": "Papulosquamous disorders", "rel": "has_category"}, {"source": "Neoplastic lesions", "target": "Melanocytic lesions", "rel": "has_subcategory"}, {"source": "Melanocytic lesions", "target": "Melanocytic nevus", "rel": "includes_disease"}, {"source": "Melanocytic lesions", "target": "Melanoma", "rel": "includes_disease"}, {"source": "Neoplastic lesions", "target": "Keratinocyte lesions", "rel": "has_subcategory"}, {"source": "Keratinocyte lesions", "target": "Basal cell carcinoma", "rel": "includes_disease"}, {"source": "Keratinocyte lesions", "target": "Actinic keratosis", "rel": "includes_disease"}, {"source": "Keratinocyte lesions", "target": "Squamous cell carcinoma", "rel": "includes_disease"}, {"source": "Neoplastic lesions", "target": "Benign tumour-like lesions", "rel": "has_subcategory"}, {"source": "Benign tumour-like lesions", "target": "Seborrheic keratosis / benign keratosis-like lesion", "rel": "includes_disease"}, {"source": "Benign tumour-like lesions", "target": "Dermatofibroma", "rel": "includes_disease"}, {"source": "Inflammatory dermatoses", "target": "Eczematous dermatitis", "rel": "has_subcategory"}, {"source": "Eczematous dermatitis", "target": "Eczema", "rel": "includes_disease"}, {"source": "Inflammatory dermatoses", "target": "Contact / irritant dermatitis", "rel": "has_subcategory"}, {"source": "Contact / irritant dermatitis", "target": "Contact dermatitis", "rel": "includes_disease"}, {"source": "Papulosquamous disorders", "target": "Psoriatic disorders", "rel": "has_subcategory"}, {"source": "Psoriatic disorders", "target": "Psoriasis", "rel": "includes_disease"}, {"source": "Infectious dermatoses", "target": "Fungal infection", "rel": "has_subcategory"}, {"source": "Fungal infection", "target": "Tinea", "rel": "includes_disease"}, {"source": "Infectious dermatoses", "target": "Parasitic infestation", "rel": "has_subcategory"}, {"source": "Parasitic infestation", "target": "Scabies", "rel": "includes_disease"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|has_symptom|usually asymptomatic", "rel": "has_symptom"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|has_symptom|may become irritated", "rel": "has_symptom"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|has_symptom|may be itchy if associated with surrounding eczema", "rel": "has_symptom"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|has_symptom|concern arises when lesion changes", "rel": "has_symptom"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|has_visual_feature|flat or raised mole", "rel": "has_visual_feature"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|has_visual_feature|round or oval but variable shape", "rel": "has_visual_feature"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|has_visual_feature|colour may be pink, flesh-coloured, light brown, dark brown, blue, black, or mixed depending on type and skin tone", "rel": "has_visual_feature"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|key_diagnostic_difference|typically stable and relatively uniform compared with melanoma", "rel": "key_diagnostic_difference"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|key_diagnostic_difference|suspicious clues include change in size, shape, colour or structure, ugly duckling appearance, ABCD features, bleeding, crusting, or new adult-onset lesion", "rel": "key_diagnostic_difference"}, {"source": "Melanocytic nevus", "target": "Melanocytic nevus|requires_referral_if|refer/seek dermatology review if lesion changes, has ABCD features, is an ugly duckling, bleeds, crusts, becomes itchy, or appears newly in later adult life", "rel": "requires_referral_if"}, {"source": "Melanoma", "target": "Melanoma|has_symptom|may be asymptomatic early", "rel": "has_symptom"}, {"source": "Melanoma", "target": "Melanoma|has_symptom|history of change is important", "rel": "has_symptom"}, {"source": "Melanoma", "target": "Melanoma|has_symptom|may bleed, crust, ulcerate, itch, or enlarge", "rel": "has_symptom"}, {"source": "Melanoma", "target": "Melanoma|has_visual_feature|asymmetric or changing pigmented lesion", "rel": "has_visual_feature"}, {"source": "Melanoma", "target": "Melanoma|has_visual_feature|irregular border", "rel": "has_visual_feature"}, {"source": "Melanoma", "target": "Melanoma|has_visual_feature|colour variation including tan, dark brown, black, blue, red, grey, or amelanotic/light areas", "rel": "has_visual_feature"}, {"source": "Melanoma", "target": "Melanoma|has_visual_feature|disordered structure", "rel": "has_visual_feature"}, {"source": "Melanoma", "target": "Melanoma|key_diagnostic_difference|evolving lesion, ugly duckling sign, ABCDE pattern, disordered structure, new or changing pigmented lesion, possible regression or mixed colours", "rel": "key_diagnostic_difference"}, {"source": "Melanoma", "target": "Melanoma|requires_referral_if|urgent referral if melanoma is suspected, especially changing pigmented lesion, ABCDE features, ulceration/bleeding, or lesion unlike others", "rel": "requires_referral_if"}, {"source": "Basal cell carcinoma", "target": "Basal cell carcinoma|has_symptom|often asymptomatic", "rel": "has_symptom"}, {"source": "Basal cell carcinoma", "target": "Basal cell carcinoma|has_symptom|may spontaneously bleed, crust, ulcerate, or fail to heal", "rel": "has_symptom"}, {"source": "Basal cell carcinoma", "target": "Basal cell carcinoma|has_visual_feature|slow-growing plaque or nodule", "rel": "has_visual_feature"}, {"source": "Basal cell carcinoma", "target": "Basal cell carcinoma|has_visual_feature|skin-coloured, pink, or pigmented", "rel": "has_visual_feature"}, {"source": "Basal cell carcinoma", "target": "Basal cell carcinoma|has_visual_feature|shiny or pearly nodule", "rel": "has_visual_feature"}, {"source": "Basal cell carcinoma", "target": "Basal cell carcinoma|has_visual_feature|rolled edge", "rel": "has_visual_feature"}, {"source": "Basal cell carcinoma", "target": "Basal cell carcinoma|key_diagnostic_difference|pearly/rolled border, telangiectasia, recurrent bleeding or ulceration, slow persistent growth, non-healing lesion", "rel": "key_diagnostic_difference"}, {"source": "Basal cell carcinoma", "target": "Basal cell carcinoma|requires_referral_if|refer if a lesion is persistent, enlarging, bleeding, ulcerated, recurrent, located on high-risk facial sites, or suspected to be an aggressive subtype", "rel": "requires_referral_if"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|has_symptom|may be asymptomatic", "rel": "has_symptom"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|has_symptom|may feel rough/gritty or be tender", "rel": "has_symptom"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|has_symptom|concern increases if tender, thickened, ulcerated, or enlarging", "rel": "has_symptom"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|has_visual_feature|flat or thickened papule/plaque", "rel": "has_visual_feature"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|has_visual_feature|white/yellow scaly, warty, horny, red, skin-coloured, or pigmented", "rel": "has_visual_feature"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|has_visual_feature|rough scale or hyperkeratosis", "rel": "has_visual_feature"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|key_diagnostic_difference|rough gritty sun-damaged scaly spot", "rel": "key_diagnostic_difference"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|key_diagnostic_difference|often multiple", "rel": "key_diagnostic_difference"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|key_diagnostic_difference|linked to SCC risk", "rel": "key_diagnostic_difference"}, {"source": "Actinic keratosis", "target": "Actinic keratosis|requires_referral_if|refer/biopsy if lesion is tender, thickened, ulcerated, enlarging, treatment-resistant, or clinically suspicious for SCC", "rel": "requires_referral_if"}, {"source": "Squamous cell carcinoma", "target": "Squamous cell carcinoma|has_symptom|enlarging lesion over weeks to months", "rel": "has_symptom"}, {"source": "Squamous cell carcinoma", "target": "Squamous cell carcinoma|has_symptom|often tender or painful", "rel": "has_symptom"}, {"source": "Squamous cell carcinoma", "target": "Squamous cell carcinoma|has_symptom|may ulcerate or bleed", "rel": "has_symptom"}, {"source": "Squamous cell carcinoma", "target": "Squamous cell carcinoma|has_visual_feature|scaly or crusted enlarging lump", "rel": "has_visual_feature"}, {"source": "Squamous cell carcinoma", "target": "Squamous cell carcinoma|has_visual_feature|keratinising nodule, cutaneous horn-like lesion, crusted plaque, ulcerated tumour, or warty/verrucous growth", "rel": "has_visual_feature"}, {"source": "Squamous cell carcinoma", "target": "Squamous cell carcinoma|key_diagnostic_difference|rapidly enlarging scaly/crusted tender lump", "rel": "key_diagnostic_difference"}, {"source": "Squamous cell carcinoma", "target": "Squamous cell carcinoma|key_diagnostic_difference|ulceration", "rel": "key_diagnostic_difference"}, {"source": "Squamous cell carcinoma", "target": "Squamous cell carcinoma|key_diagnostic_difference|arises in sun-damaged skin", "rel": "key_diagnostic_difference"}, {"source": "Squamous cell carcinoma", "target": "Squamous cell carcinoma|requires_referral_if|urgent referral if enlarging painful scaly/crusted or ulcerated lesion, high-risk site, size >=2 cm, immunosuppression, suspected invasion, or recurrent tumour", "rel": "requires_referral_if"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|has_symptom|usually asymptomatic", "rel": "has_symptom"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|has_symptom|may itch, catch on clothing, become irritated, red, crusted, or inflamed", "rel": "has_symptom"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|has_visual_feature|flat or raised papule/plaque", "rel": "has_visual_feature"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|has_visual_feature|waxy, smooth, warty, or keratotic surface", "rel": "has_visual_feature"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|has_visual_feature|skin-coloured, yellow, grey, light brown, dark brown, black, or mixed colours", "rel": "has_visual_feature"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|has_visual_feature|stuck-on appearance", "rel": "has_visual_feature"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|key_diagnostic_difference|well-demarcated stuck-on warty plaque", "rel": "key_diagnostic_difference"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|key_diagnostic_difference|dermoscopy may show milia-like clods and cerebriform ridges/furrows", "rel": "key_diagnostic_difference"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|key_diagnostic_difference|can mimic melanoma, BCC, or SCC", "rel": "key_diagnostic_difference"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Seborrheic keratosis / benign keratosis-like lesion|requires_referral_if|seek review if lesion is atypical, rapidly changing, bleeding, ulcerated, highly inflamed, or hard to distinguish from skin cancer", "rel": "requires_referral_if"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|has_symptom|usually asymptomatic", "rel": "has_symptom"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|has_symptom|sometimes painful, tender, or itchy", "rel": "has_symptom"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|has_symptom|may be traumatised by shaving or friction", "rel": "has_symptom"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|has_visual_feature|firm papule or nodule", "rel": "has_visual_feature"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|has_visual_feature|often 0.5-1.5 cm", "rel": "has_visual_feature"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|has_visual_feature|colour ranges from pink or light brown to dark brown/black depending on skin tone", "rel": "has_visual_feature"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|has_visual_feature|may have paler centre", "rel": "has_visual_feature"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|key_diagnostic_difference|firm lesion tethered to skin surface with dimple/pinch sign", "rel": "key_diagnostic_difference"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|key_diagnostic_difference|central white area with surrounding pigment network may be seen on dermoscopy", "rel": "key_diagnostic_difference"}, {"source": "Dermatofibroma", "target": "Dermatofibroma|requires_referral_if|biopsy/refer if recent enlargement, ulceration, asymmetry, unusual colours/structures, or concern for dermatofibrosarcoma protuberans or melanoma", "rel": "requires_referral_if"}, {"source": "Eczema", "target": "Eczema|has_symptom|itching, dry skin, flares and remission", "rel": "has_symptom"}, {"source": "Eczema", "target": "Eczema|has_symptom|may crack, weep, crust, blister, or become thickened from chronic rubbing", "rel": "has_symptom"}, {"source": "Eczema", "target": "Eczema|has_visual_feature|acute red weeping/crusted dermatitis with vesicles or bullae", "rel": "has_visual_feature"}, {"source": "Eczema", "target": "Eczema|has_visual_feature|chronic thickened lichenified scaly plaques", "rel": "has_visual_feature"}, {"source": "Eczema", "target": "Eczema|has_visual_feature|fissures", "rel": "has_visual_feature"}, {"source": "Eczema", "target": "Eczema|has_visual_feature|patchy scale and serocrust possible", "rel": "has_visual_feature"}, {"source": "Eczema", "target": "Eczema|key_diagnostic_difference|chronic or recurrent itch with dry skin", "rel": "key_diagnostic_difference"}, {"source": "Eczema", "target": "Eczema|key_diagnostic_difference|flexural pattern", "rel": "key_diagnostic_difference"}, {"source": "Eczema", "target": "Eczema|key_diagnostic_difference|lichenification from scratching", "rel": "key_diagnostic_difference"}, {"source": "Eczema", "target": "Eczema|requires_referral_if|seek care if widespread/severe, infected, weeping/crusted, painful, sleep-disrupting, treatment-resistant, or suspected eczema herpeticum", "rel": "requires_referral_if"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|has_symptom|nearly always itchy", "rel": "has_symptom"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|has_symptom|may be acute or chronic", "rel": "has_symptom"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|has_symptom|may involve burning, irritation, cracking, or weeping depending on severity", "rel": "has_symptom"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|has_visual_feature|variable shape", "rel": "has_visual_feature"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|has_visual_feature|redness, small or large blisters, swelling, dryness, scale, fissures, lichenification, pigment change", "rel": "has_visual_feature"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|has_visual_feature|scratch marks, crusting, or pustules if secondarily infected", "rel": "has_visual_feature"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|key_diagnostic_difference|rash occurs where skin contacted suspected agent and spares non-contact areas", "rel": "key_diagnostic_difference"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|key_diagnostic_difference|occupational or household exposure clue", "rel": "key_diagnostic_difference"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|key_diagnostic_difference|allergic type may spread beyond contact borders", "rel": "key_diagnostic_difference"}, {"source": "Contact dermatitis", "target": "Contact dermatitis|requires_referral_if|refer/seek care if severe, persistent, occupational, spreading, infected, recurrent, or if patch testing is needed to identify allergen", "rel": "requires_referral_if"}, {"source": "Psoriasis", "target": "Psoriasis|has_symptom|itch may be mild or severe", "rel": "has_symptom"}, {"source": "Psoriasis", "target": "Psoriasis|has_symptom|painful fissures may occur, especially palms/soles", "rel": "has_symptom"}, {"source": "Psoriasis", "target": "Psoriasis|has_symptom|may have nail changes or joint symptoms", "rel": "has_symptom"}, {"source": "Psoriasis", "target": "Psoriasis|has_visual_feature|symmetrical, well-demarcated red plaques with silvery-white scale", "rel": "has_visual_feature"}, {"source": "Psoriasis", "target": "Psoriasis|has_visual_feature|thick plaques", "rel": "has_visual_feature"}, {"source": "Psoriasis", "target": "Psoriasis|has_visual_feature|pinpoint bleeding after scale removal may occur", "rel": "has_visual_feature"}, {"source": "Psoriasis", "target": "Psoriasis|has_visual_feature|variants include guttate, flexural, scalp, palmoplantar, nail, and erythrodermic patterns", "rel": "has_visual_feature"}, {"source": "Psoriasis", "target": "Psoriasis|key_diagnostic_difference|persistent, clearly defined plaques with silvery scale", "rel": "key_diagnostic_difference"}, {"source": "Psoriasis", "target": "Psoriasis|key_diagnostic_difference|common on elbows/knees/scalp", "rel": "key_diagnostic_difference"}, {"source": "Psoriasis", "target": "Psoriasis|key_diagnostic_difference|Koebner phenomenon", "rel": "key_diagnostic_difference"}, {"source": "Psoriasis", "target": "Psoriasis|requires_referral_if|refer if extensive, severe, painful, pustular/erythrodermic, associated with joint symptoms, affecting high-impact sites, or not responding to topical care", "rel": "requires_referral_if"}, {"source": "Tinea", "target": "Tinea|has_symptom|itch is common", "rel": "has_symptom"}, {"source": "Tinea", "target": "Tinea|has_symptom|rash spreads outward", "rel": "has_symptom"}, {"source": "Tinea", "target": "Tinea|has_symptom|contagious and may spread to other body sites or close contacts", "rel": "has_symptom"}, {"source": "Tinea", "target": "Tinea|has_visual_feature|solitary or multiple circular red patches", "rel": "has_visual_feature"}, {"source": "Tinea", "target": "Tinea|has_visual_feature|raised scaly leading edge", "rel": "has_visual_feature"}, {"source": "Tinea", "target": "Tinea|has_visual_feature|ring-shaped lesion with central clearing or hypopigmentation", "rel": "has_visual_feature"}, {"source": "Tinea", "target": "Tinea|has_visual_feature|papular or pustular border", "rel": "has_visual_feature"}, {"source": "Tinea", "target": "Tinea|key_diagnostic_difference|annular/ring-shaped rash with raised scaly border and central clearing", "rel": "key_diagnostic_difference"}, {"source": "Tinea", "target": "Tinea|key_diagnostic_difference|asymmetrical spread", "rel": "key_diagnostic_difference"}, {"source": "Tinea", "target": "Tinea|key_diagnostic_difference|may be worsened or masked by topical steroids as tinea incognito", "rel": "key_diagnostic_difference"}, {"source": "Tinea", "target": "Tinea|requires_referral_if|seek care if extensive, recurrent, immunosuppressed, hair-bearing/invasive, not improving with topical treatment, or showing secondary bacterial infection", "rel": "requires_referral_if"}, {"source": "Scabies", "target": "Scabies|has_symptom|intense itching", "rel": "has_symptom"}, {"source": "Scabies", "target": "Scabies|has_symptom|widespread itchy rash", "rel": "has_symptom"}, {"source": "Scabies", "target": "Scabies|has_symptom|close contacts may itch", "rel": "has_symptom"}, {"source": "Scabies", "target": "Scabies|has_symptom|sleep disturbance may occur", "rel": "has_symptom"}, {"source": "Scabies", "target": "Scabies|has_visual_feature|symmetrical itchy rash", "rel": "has_visual_feature"}, {"source": "Scabies", "target": "Scabies|has_visual_feature|burrows, papules, nodules, excoriations, eczematous eruption", "rel": "has_visual_feature"}, {"source": "Scabies", "target": "Scabies|has_visual_feature|may involve hands, wrists, axillae, thighs, buttocks, waist, soles, areola/vulva, penis/scrotum", "rel": "has_visual_feature"}, {"source": "Scabies", "target": "Scabies|has_visual_feature|neck/head usually spared except infants, elderly, immunocompromised, or crusted scabies", "rel": "has_visual_feature"}, {"source": "Scabies", "target": "Scabies|key_diagnostic_difference|intense itch plus typical distribution and positive contact history", "rel": "key_diagnostic_difference"}, {"source": "Scabies", "target": "Scabies|key_diagnostic_difference|burrows", "rel": "key_diagnostic_difference"}, {"source": "Scabies", "target": "Scabies|key_diagnostic_difference|household/close-contact clustering", "rel": "key_diagnostic_difference"}, {"source": "Scabies", "target": "Scabies|requires_referral_if|seek care if widespread intense itch with close contacts, crusting, immunosuppression, infant/elderly involvement, secondary infection, pustules, fever, or treatment failure", "rel": "requires_referral_if"}, {"source": "Melanocytic nevus", "target": "Melanoma", "rel": "similar_to"}, {"source": "Melanoma", "target": "Melanocytic nevus", "rel": "similar_to"}, {"source": "Melanoma", "target": "Seborrheic keratosis / benign keratosis-like lesion", "rel": "similar_to"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Melanoma", "rel": "similar_to"}, {"source": "Basal cell carcinoma", "target": "Seborrheic keratosis / benign keratosis-like lesion", "rel": "similar_to"}, {"source": "Seborrheic keratosis / benign keratosis-like lesion", "target": "Basal cell carcinoma", "rel": "similar_to"}, {"source": "Actinic keratosis", "target": "Squamous cell carcinoma", "rel": "similar_to"}, {"source": "Squamous cell carcinoma", "target": "Actinic keratosis", "rel": "similar_to"}, {"source": "Eczema", "target": "Psoriasis", "rel": "similar_to"}, {"source": "Psoriasis", "target": "Eczema", "rel": "similar_to"}, {"source": "Eczema", "target": "Tinea", "rel": "similar_to"}, {"source": "Tinea", "target": "Eczema", "rel": "similar_to"}, {"source": "Eczema", "target": "Contact dermatitis", "rel": "similar_to"}, {"source": "Contact dermatitis", "target": "Eczema", "rel": "similar_to"}, {"source": "Eczema", "target": "Scabies", "rel": "similar_to"}, {"source": "Scabies", "target": "Eczema", "rel": "similar_to"}, {"source": "Psoriasis", "target": "Tinea", "rel": "similar_to"}, {"source": "Tinea", "target": "Psoriasis", "rel": "similar_to"}, {"source": "Tinea", "target": "Contact dermatitis", "rel": "similar_to"}, {"source": "Contact dermatitis", "target": "Tinea", "rel": "similar_to"}, {"source": "Contact dermatitis", "target": "Scabies", "rel": "similar_to"}, {"source": "Scabies", "target": "Contact dermatitis", "rel": "similar_to"}, {"source": "Dermatofibroma", "target": "Melanocytic nevus", "rel": "similar_to"}, {"source": "Melanocytic nevus", "target": "Dermatofibroma", "rel": "similar_to"}, {"source": "Dermatofibroma", "target": "Melanoma", "rel": "similar_to"}, {"source": "Melanoma", "target": "Dermatofibroma", "rel": "similar_to"}], "diseases": ["Actinic keratosis", "Basal cell carcinoma", "Contact dermatitis", "Dermatofibroma", "Eczema", "Melanocytic nevus", "Melanoma", "Psoriasis", "Scabies", "Seborrheic keratosis / benign keratosis-like lesion", "Squamous cell carcinoma", "Tinea"], "counts": {"Melanocytic nevus": {"has_symptom": 4, "has_visual_feature": 3, "key_diagnostic_difference": 2, "requires_referral_if": 1}, "Melanoma": {"has_symptom": 3, "has_visual_feature": 4, "key_diagnostic_difference": 1, "requires_referral_if": 1}, "Basal cell carcinoma": {"has_symptom": 2, "has_visual_feature": 4, "key_diagnostic_difference": 1, "requires_referral_if": 1}, "Actinic keratosis": {"has_symptom": 3, "has_visual_feature": 3, "key_diagnostic_difference": 3, "requires_referral_if": 1}, "Squamous cell carcinoma": {"has_symptom": 3, "has_visual_feature": 2, "key_diagnostic_difference": 3, "requires_referral_if": 1}, "Seborrheic keratosis / benign keratosis-like lesion": {"has_symptom": 2, "has_visual_feature": 4, "key_diagnostic_difference": 3, "requires_referral_if": 1}, "Dermatofibroma": {"has_symptom": 3, "has_visual_feature": 4, "key_diagnostic_difference": 2, "requires_referral_if": 1}, "Eczema": {"has_symptom": 2, "has_visual_feature": 4, "key_diagnostic_difference": 3, "requires_referral_if": 1}, "Contact dermatitis": {"has_symptom": 3, "has_visual_feature": 3, "key_diagnostic_difference": 3, "requires_referral_if": 1}, "Psoriasis": {"has_symptom": 3, "has_visual_feature": 4, "key_diagnostic_difference": 3, "requires_referral_if": 1}, "Tinea": {"has_symptom": 3, "has_visual_feature": 4, "key_diagnostic_difference": 3, "requires_referral_if": 1}, "Scabies": {"has_symptom": 4, "has_visual_feature": 4, "key_diagnostic_difference": 3, "requires_referral_if": 1}}};
+
+const TYPES = {
+  root:        { label: "Root",                 color: "--c-root",        r: 13, kind: "struct" },
+  category:    { label: "Category (L1)",         color: "--c-category",    r: 10, kind: "struct" },
+  subcategory: { label: "Subcategory (L2)",      color: "--c-subcategory", r: 8,  kind: "struct" },
+  disease:     { label: "Disease (L3)",          color: "--c-disease",     r: 11, kind: "struct" },
+  symptom:     { label: "Symptom",               color: "--c-symptom",     r: 4.5, kind: "attr" },
+  feature:     { label: "Visual feature",        color: "--c-feature",     r: 4.5, kind: "attr" },
+  difference:  { label: "Diagnostic difference", color: "--c-difference",  r: 4.5, kind: "attr" },
+  referral:    { label: "Referral rule",         color: "--c-referral",    r: 4.5, kind: "attr" },
+};
+const REL_OF_TYPE = { symptom:"symptom", feature:"visual feature", difference:"diagnostic difference", referral:"referral rule" };
+const cssVar = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+// ---- build node/link objects ----
+const W = window.innerWidth, H = window.innerHeight;
+const byId = new Map();
+DATA.nodes.forEach((n,i) => {
+  const seedX = W/2 + Math.cos(i*2.399)*Math.min(W,H)*0.28;
+  const seedY = H/2 + Math.sin(i*2.399)*Math.min(W,H)*0.28;
+  const o = { ...n, x: seedX, y: seedY, vx:0, vy:0, fx:null, fy:null };
+  byId.set(n.id, o);
+});
+const nodes = [...byId.values()];
+const links = DATA.links
+  .map(l => ({ ...l, source: byId.get(l.source), target: byId.get(l.target) }))
+  .filter(l => l.source && l.target);
+
+// disease -> its attribute leaves + similar neighbors (for focus mode)
+const neighbors = new Map(nodes.map(n => [n.id, new Set()]));
+links.forEach(l => { neighbors.get(l.source.id).add(l.target.id); neighbors.get(l.target.id).add(l.source.id); });
+
+// ---- state ----
+const layerOn = { symptom:false, feature:false, difference:false, referral:false, similar:true };
+let focusId = null;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function visibleNode(n){
+  if (TYPES[n.type].kind === "struct") return true;
+  return layerOn[n.type];
+}
+function visibleLink(l){
+  if (l.rel === "similar_to") return layerOn.similar && visibleNode(l.source) && visibleNode(l.target);
+  return visibleNode(l.source) && visibleNode(l.target);
+}
+
+// ---- SVG refs ----
+const svg = document.getElementById("svg");
+const vp = document.getElementById("viewport");
+const gLinks = document.getElementById("links");
+const gNodes = document.getElementById("nodes");
+const gLabels = document.getElementById("labels");
+const NS = "http://www.w3.org/2000/svg";
+
+// build DOM elements once
+const linkEls = links.map(l => {
+  const el = document.createElementNS(NS, "line");
+  el.setAttribute("stroke", l.rel==="similar_to" ? cssVar("--c-similar") : cssVar("--edge"));
+  el.setAttribute("stroke-width", l.rel==="similar_to" ? 1.6 : 1);
+  if (l.rel==="similar_to") el.setAttribute("stroke-dasharray","5 4");
+  el.dataset.rel = l.rel;
+  gLinks.appendChild(el); l._el = el; return el;
+});
+const nodeEls = nodes.map(n => {
+  const c = document.createElementNS(NS, "circle");
+  c.setAttribute("class","node");
+  c.setAttribute("r", TYPES[n.type].r);
+  c.setAttribute("fill", cssVar(TYPES[n.type].color));
+  c.setAttribute("stroke", cssVar("--bg"));
+  c.setAttribute("stroke-width", TYPES[n.type].kind==="struct" ? 2 : 1);
+  gNodes.appendChild(c); n._el = c;
+  if (TYPES[n.type].kind === "struct" && n.type!=="root") {
+    const t = document.createElementNS(NS,"text");
+    t.setAttribute("class", "node-label" + (n.type==="subcategory" ? " small":""));
+    t.setAttribute("text-anchor","middle");
+    const halo = t.cloneNode();
+    halo.setAttribute("class", t.getAttribute("class")+" label-halo");
+    halo.setAttribute("stroke", cssVar("--bg"));
+    halo.textContent = n.label; t.textContent = n.label;
+    gLabels.appendChild(halo); gLabels.appendChild(t); n._label = t; n._halo = halo;
+  } else if (n.type==="root") {
+    const t = document.createElementNS(NS,"text");
+    t.setAttribute("class","node-label"); t.setAttribute("text-anchor","middle");
+    t.style.fontSize="12px"; t.textContent=n.label; gLabels.appendChild(t); n._label=t;
+  }
+  return c;
+});
+
+// ---- force simulation ----
+let alpha = 1;
+function linkDist(l){
+  if (l.rel==="similar_to") return 150;
+  if (l.rel==="has_category") return 120;
+  if (l.rel==="has_subcategory") return 80;
+  if (l.rel==="includes_disease") return 70;
+  return 34; // attribute leaves hug their disease
+}
+function tick(){
+  const vis = nodes.filter(visibleNode);
+  const cx = W/2, cy = H/2;
+  // repulsion (only visible)
+  for (let i=0;i<vis.length;i++){
+    const a=vis[i];
+    for (let j=i+1;j<vis.length;j++){
+      const b=vis[j];
+      let dx=a.x-b.x, dy=a.y-b.y, d2=dx*dx+dy*dy || 0.01;
+      const rep = (TYPES[a.type].kind==="attr"||TYPES[b.type].kind==="attr") ? 900 : 4200;
+      const f = rep/d2, d=Math.sqrt(d2);
+      const fx=dx/d*f, fy=dy/d*f;
+      a.vx+=fx*alpha; a.vy+=fy*alpha; b.vx-=fx*alpha; b.vy-=fy*alpha;
+    }
+  }
+  // springs
+  for (const l of links){
+    if (!visibleLink(l)) continue;
+    const a=l.source, b=l.target;
+    let dx=b.x-a.x, dy=b.y-a.y, d=Math.sqrt(dx*dx+dy*dy)||0.01;
+    const k=(d-linkDist(l))*0.045*alpha;
+    const fx=dx/d*k, fy=dy/d*k;
+    a.vx+=fx; a.vy+=fy; b.vx-=fx; b.vy-=fy;
+  }
+  // gravity to center
+  for (const n of vis){ n.vx += (cx-n.x)*0.008*alpha; n.vy += (cy-n.y)*0.008*alpha; }
+  // integrate
+  for (const n of vis){
+    if (n.fx!=null){ n.x=n.fx; n.y=n.fy; n.vx=0; n.vy=0; continue; }
+    n.vx*=0.82; n.vy*=0.82;
+    n.x += Math.max(-30,Math.min(30,n.vx));
+    n.y += Math.max(-30,Math.min(30,n.vy));
+  }
+}
+function render(){
+  for (const l of links){
+    const on = visibleLink(l);
+    l._el.style.display = on ? "" : "none";
+    if (!on) continue;
+    l._el.setAttribute("x1",l.source.x); l._el.setAttribute("y1",l.source.y);
+    l._el.setAttribute("x2",l.target.x); l._el.setAttribute("y2",l.target.y);
+    l._el.style.opacity = dimLink(l) ? 0.06 : (l.rel==="similar_to"?0.85:0.5);
+  }
+  for (const n of nodes){
+    const on = visibleNode(n);
+    n._el.style.display = on ? "" : "none";
+    if (n._label){ n._label.style.display=on?"":"none"; if(n._halo)n._halo.style.display=on?"":"none"; }
+    if (!on) continue;
+    n._el.setAttribute("cx",n.x); n._el.setAttribute("cy",n.y);
+    n._el.style.opacity = dimNode(n) ? 0.12 : 1;
+    if (n._label){
+      const dy = n.type==="root" ? -18 : (TYPES[n.type].r + 12);
+      n._label.setAttribute("x",n.x); n._label.setAttribute("y",n.y+dy);
+      n._label.style.opacity = dimNode(n) ? 0.12 : 1;
+      if (n._halo){ n._halo.setAttribute("x",n.x); n._halo.setAttribute("y",n.y+dy); n._halo.style.opacity=n._label.style.opacity; }
+    }
+  }
+}
+function dimNode(n){
+  if (!focusId) return false;
+  if (n.id===focusId) return false;
+  return !neighbors.get(focusId).has(n.id);
+}
+function dimLink(l){
+  if (!focusId) return false;
+  return l.source.id!==focusId && l.target.id!==focusId;
+}
+function loop(){
+  if (alpha>0.005){ tick(); alpha*=0.992; }
+  render();
+  requestAnimationFrame(loop);
+}
+function reheat(a=0.7){ alpha=Math.max(alpha,a); }
+if (reduce){ for(let i=0;i<400;i++){tick(); alpha*=0.99;} render(); }
+loop();
+
+// ---- pan / zoom ----
+let tf = { k: 0.72, x: 0, y: 0 };
+function applyTF(){ vp.setAttribute("transform",`translate(${tf.x},${tf.y}) scale(${tf.k})`); }
+tf.x = W/2 - (W/2)*tf.k; tf.y = H/2 - (H/2)*tf.k; applyTF();
+svg.addEventListener("wheel", e => {
+  e.preventDefault();
+  const s = Math.exp(-e.deltaY*0.0015);
+  const nk = Math.max(0.2, Math.min(3, tf.k*s));
+  const r = svg.getBoundingClientRect();
+  const mx=e.clientX-r.left, my=e.clientY-r.top;
+  tf.x = mx - (mx-tf.x)*(nk/tf.k); tf.y = my - (my-tf.y)*(nk/tf.k); tf.k=nk; applyTF();
+}, {passive:false});
+
+// ---- drag (nodes + background) ----
+let dragN=null, panning=false, last=null;
+function toGraph(e){ const r=svg.getBoundingClientRect(); return { x:(e.clientX-r.left-tf.x)/tf.k, y:(e.clientY-r.top-tf.y)/tf.k }; }
+svg.addEventListener("pointerdown", e => {
+  const t=e.target;
+  if (t.classList.contains("node")){
+    dragN = nodes.find(n=>n._el===t);
+    const p=toGraph(e); dragN.fx=p.x; dragN.fy=p.y; reheat(0.5);
+  } else { panning=true; svg.classList.add("panning"); last={x:e.clientX,y:e.clientY}; }
+  svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener("pointermove", e => {
+  if (dragN){ const p=toGraph(e); dragN.fx=p.x; dragN.fy=p.y; reheat(0.3); }
+  else if (panning){ tf.x+=e.clientX-last.x; tf.y+=e.clientY-last.y; last={x:e.clientX,y:e.clientY}; applyTF(); }
+  else moveTip(e);
+});
+svg.addEventListener("pointerup", e => {
+  if (dragN){ dragN.fx=null; dragN.fy=null; dragN=null; }
+  panning=false; svg.classList.remove("panning");
+});
+
+// ---- tooltip + click focus ----
+const tip=document.getElementById("tip");
+function moveTip(e){
+  const t=e.target;
+  if (t.classList && t.classList.contains("node")){
+    const n=nodes.find(x=>x._el===t);
+    tip.querySelector(".tt-type").textContent = TYPES[n.type].label;
+    tip.querySelector(".tt-label").textContent = n.label;
+    tip.style.left=(e.clientX+14)+"px"; tip.style.top=(e.clientY+14)+"px"; tip.style.opacity=1; tip.style.transform="translateY(0)";
+  } else { tip.style.opacity=0; }
+}
+svg.addEventListener("pointerleave", ()=>tip.style.opacity=0);
+gNodes.addEventListener("click", e => {
+  const t=e.target; if(!t.classList.contains("node")) return;
+  const n=nodes.find(x=>x._el===t);
+  if (n.type==="disease"){ focusId = (focusId===n.id)?null:n.id; }
+  else focusId=null;
+});
+svg.addEventListener("dblclick", ()=>{ focusId=null; });
+
+// ---- legend + toggles ----
+const legend=document.getElementById("legend");
+Object.entries(TYPES).forEach(([k,v])=>{
+  const row=document.createElement("div"); row.className="legend-row";
+  row.innerHTML=`<span class="dot" style="background:${cssVar(v.color)}"></span><span>${v.label}</span>`;
+  const n = DATA.nodes.filter(x=>x.type===k).length;
+  row.insertAdjacentHTML("beforeend",`<span class="count">${n}</span>`);
+  legend.appendChild(row);
+});
+const simRow=document.createElement("div"); simRow.className="legend-row";
+simRow.innerHTML=`<span class="swatch-line"></span><span>Look-alike link</span><span class="count">${DATA.links.filter(l=>l.rel==="similar_to").length}</span>`;
+legend.appendChild(simRow);
+
+const togWrap=document.getElementById("toggles");
+[["symptom","Symptoms"],["feature","Visual features"],["difference","Diagnostic differences"],["referral","Referral rules"],["similar","Look-alike links"]].forEach(([key,lab])=>{
+  const id="t_"+key;
+  const row=document.createElement("label"); row.className="toggle"+(layerOn[key]?"":" off");
+  const cnt = key==="similar" ? DATA.links.filter(l=>l.rel==="similar_to").length : DATA.nodes.filter(n=>n.type===key).length;
+  row.innerHTML=`<input type="checkbox" id="${id}" ${layerOn[key]?"checked":""}><span>${lab}</span><span class="count">${cnt}</span>`;
+  row.querySelector("input").addEventListener("change",ev=>{
+    layerOn[key]=ev.target.checked; row.classList.toggle("off",!ev.target.checked); reheat(0.8);
+  });
+  togWrap.appendChild(row);
+});
+
+document.getElementById("showAll").addEventListener("click",()=>{
+  Object.keys(layerOn).forEach(k=>layerOn[k]=true);
+  togWrap.querySelectorAll("input").forEach(i=>i.checked=true);
+  togWrap.querySelectorAll(".toggle").forEach(t=>t.classList.remove("off"));
+  focusId=null; reheat(0.9);
+});
+document.getElementById("reset").addEventListener("click",()=>{
+  layerOn.symptom=layerOn.feature=layerOn.difference=layerOn.referral=false; layerOn.similar=true;
+  togWrap.querySelectorAll("input").forEach(i=>{ i.checked=layerOn[i.id.slice(2)]; });
+  togWrap.querySelectorAll(".toggle").forEach(t=>{ const k=t.querySelector("input").id.slice(2); t.classList.toggle("off",!layerOn[k]); });
+  focusId=null; tf={k:0.72,x:W/2-(W/2)*0.72,y:H/2-(H/2)*0.72}; applyTF(); reheat(0.9);
+});
+
+// ---- theme toggle ----
+document.getElementById("themeBtn").addEventListener("click",()=>{
+  const cur=document.documentElement.getAttribute("data-theme")
+    || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  const next=cur==="dark"?"light":"dark";
+  document.documentElement.setAttribute("data-theme",next);
+  // recolor svg elements that read CSS vars at build time
+  requestAnimationFrame(()=>{
+    nodes.forEach(n=>{ n._el.setAttribute("fill",cssVar(TYPES[n.type].color)); n._el.setAttribute("stroke",cssVar("--bg")); if(n._halo)n._halo.setAttribute("stroke",cssVar("--bg")); });
+    links.forEach(l=>l._el.setAttribute("stroke", l.rel==="similar_to"?cssVar("--c-similar"):cssVar("--edge")));
+  });
+});
+window.addEventListener("resize",()=>{});
+</script>
+
+</body>
+</html>
