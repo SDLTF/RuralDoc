@@ -55,7 +55,7 @@ function renderDialogue() {
     session &&
     (session.legacy_policy ||
       session.base_revision !== state.view.patient.revision);
-  const rules = `<details class="dialogue-rules"><summary>停止规则与 Red flags</summary>${policy.stop_rules.map((rule) => `<p><strong>${h(rule.label)}</strong>：${h(rule.action)}</p>`).join("")}<p class="hint">${h(policy.note)}</p><div class="source-links">${policy.red_flags.map((flag) => `<a href="${h(flag.source)}" target="_blank" rel="noreferrer">${h(flag.label)} ↗</a>`).join("")}</div></details>`;
+  const rules = `<details class="dialogue-rules"><summary>停止规则与 危险信号</summary>${policy.stop_rules.map((rule) => `<p><strong>${h(rule.label)}</strong>：${h(rule.action)}</p>`).join("")}<p class="hint">${h(policy.note)}</p><div class="source-links">${policy.red_flags.map((flag) => `<a href="${h(flag.source)}" target="_blank" rel="noreferrer">${h(flag.label)} ↗</a>`).join("")}</div></details>`;
   if (!session)
     return `<section class="panel dialogue-panel"><div class="panel-head"><h2>动态问诊</h2><span class="chip blue">多科室接诊</span></div><div class="panel-body"><p>${h(policy.scope_notice)}</p><p>先核实主诉与危险信号，再根据原话和检索线索补问；可随时纠正主诉，由医生复核摘要。</p><div class="dialogue-actions"><button class="button primary" data-action="dialogue-start" ${busy() ? "disabled" : ""}>开始动态问诊</button></div>${rules}</div></section>`;
   const fields = Object.entries(session.fields || policy.fields);

@@ -1,33 +1,47 @@
-# RuralDoc Demo UI
+# RuralDoc 应用说明
 
-A calm, accessible patient-facing web interface for the RuralDoc pipeline.
-Describe symptoms (and optionally add a skin photo) → get ranked possible
-conditions, plain-language reasoning, treatment guidance, follow-up questions,
-and referral advice.
+## 推荐入口：基层接诊与转诊工作台
 
-## Run it
+从项目根目录启动本机服务：
 
-From the repo root, with your `.env` (containing `OPENAI_API_KEY`) in place:
-
-```bash
-python -m uvicorn app.server:app --port 8000
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.server:app --host 127.0.0.1 --port 8765
 ```
 
-Then open **http://localhost:8000** in your browser.
+打开 <http://127.0.0.1:8765/workbench>。Windows 也可双击项目根目录的 `Start-MedRAGPlus.cmd`。
 
-## Design
+工作台主要提供三个工作空间：
 
-Built on researched medical-UI best practices: a calming teal/blue palette,
-large readable type, high-contrast text, big touch targets, plain (non-jargon)
-language, generous whitespace, and a prominent safety disclaimer that this is
-guidance — not a diagnosis.
+- **转诊安排**：比较真实医院和道路路径，调整接诊起点，查看来源及联系前核实清单。
+- **本次接诊**：依次记录病情、补充问诊、复核研判和确认处置方案。
+- **资源管理**：维护演示诊所的药品、检查及设备状态。
 
-## How it works
+顶部“接诊记录”打开历史病历；“设置”选择真实模型调用或本地检索回放。病历摘要、依据、医院来源与时间线通过侧栏展开。
 
-- `app/server.py` — a small FastAPI backend that wraps `RuralDocPipeline`.
-  - Text only → the KG + LLM reason over all 12 diseases.
-  - With a photo → DINOv2 image retrieval proposes candidate diseases first.
-- `app/static/index.html` — the self-contained front end (HTML/CSS/JS).
+安装、模型配置、数据范围与操作流程见 [使用手册](../DEMO.md)。
 
-Requires the image embedding index for the photo path
-(`python scripts/build_embeddings.py`) and a valid `OPENAI_API_KEY`.
+## 其他入口
+
+| 地址 | 用途 |
+| --- | --- |
+| `/` | 原有皮肤科图像与文本研究演示，现已提供中文界面 |
+| `/referral` | 历史转诊演示，使用行政中心锚点及模拟关系线 |
+| `/docs` | 服务自动生成的接口文档，接口字段名称与请求格式供开发使用 |
+
+原有皮肤科模块支持 12 类疾病候选。文本输入通过知识图谱和医学参考资料检索；图片输入还需要 DINOv2 特征索引。原始参考数据包含英文医学资料，来源原文与接口标识保持可追溯。
+
+原有模块的真实模型配置使用 `OPENAI_API_KEY` 等字段；当前接诊工作台使用 `DEEPSEEK_API_KEY`。没有相应密钥时使用本地模式。图片检索需要 `data/processed/images/` 中的向量索引，可运行 `python scripts/build_embeddings.py` 生成。
+
+## 主要文件
+
+| 文件 | 职责 |
+| --- | --- |
+| `app/server.py` | 网页路由、原有皮肤科接口和工作台接口挂载 |
+| `app/static/workbench.html` | 中文工作台页面结构 |
+| `app/static/workbench.js` | 接诊、研判、资料侧栏与状态交互 |
+| `app/static/quiet-workbench.css` | 地图主线布局与视觉样式 |
+| `app/static/real-geography.js` | 真实医院列表、道路绘制与起点编辑 |
+| `app/static/dialogue.js` | 动态问诊、风险核实与医生复核 |
+| `app/static/index.html` | 原有皮肤科演示界面 |
+
+工作台保留未知状态与医生确认环节。当前转诊记录仅保存在本机，不会向真实医院发送申请。

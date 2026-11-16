@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ruraldoc"
-version = "0.2.0"
-description = "Prototype multimodal KG-elicited RAG system for RuralDoc"
+version = "0.2.1"
+description = "基层接诊、医学证据检索与真实医院道路转诊研究工作台"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]

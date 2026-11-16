@@ -1,3 +1,4 @@
+L.Control.Zoom.mergeOptions({zoomInTitle: "放大地图", zoomOutTitle: "缩小地图"});
 /* RuralDoc referral demo: public catalog + deterministic local API, no dispatch. */
 "use strict";
 const $ = (id) => document.getElementById(id);

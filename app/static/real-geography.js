@@ -1,3 +1,4 @@
+L.Control.Zoom.mergeOptions({zoomInTitle: "放大地图", zoomOutTitle: "缩小地图"});
 /* Source-backed geography in the existing workbench. No third-party runtime requests. */
 let realRoads = null;
 let realRoadPromise = null;

@@ -1,148 +1,130 @@
-# RuralDoc: A Multimodal Knowledge Graph-Elicited Healthcare Copilot for Rural and Resource-Limited Regions
+# RuralDoc：基层接诊与转诊协同工作台
 
-**v0.2.0 地图主线工作台（2026-11-16）**：默认用林芝真实医院与道路比较转诊去向；接诊按步骤展开，病历、证据和来源按需查看。Windows 双击 `Start-MedRAGPlus.cmd`，进入 <http://127.0.0.1:8765/workbench>。本机记录及回执为演示数据，医院当次接收和实时路况待确认。运行与冻结范围见 [版本说明](docs/releases/v0.2.0.md)。
+RuralDoc 面向基层接诊场景，把患者信息、问诊记录、医学证据、诊所资源、真实医院和道路放到同一条工作流程中，帮助医生核实信息、比较去向并记录处置过程。
 
-**MedRAGPlus 本机工作台**：新增可配置的多科室动态问诊、证据检索和模拟转诊闭环，DeepSeek 显式关闭思考模式。当前为 14 个成人演示方向、36 类主诉；儿童和孕产妇交人工接管，尚未经临床验证。Windows 双击 `Start-MedRAGPlus.cmd`，访问 <http://127.0.0.1:8765/workbench>。安装、数据来源、范围和复现步骤见 [DEMO.md](DEMO.md)。下文介绍原有皮肤科研究管线。
+当前版本为 **v0.2.1 中文版**。主界面采用“地图主线”：左侧比较医院，右侧查看真实道路与路线；病历摘要、证据和来源按需展开。
 
-RuralDoc is a proof-of-concept multimodal, knowledge-graph-elicited retrieval-augmented generation (RAG) system for skin-disease decision support. It combines a skin photo and/or a symptom description with a structured medical knowledge graph and a large language model to produce an interpretable, ranked diagnosis with treatment and referral guidance.
+## 当前可以做什么
 
-## Capabilities
+- **接诊记录**：新建或继续病历，填写症状、病史、年龄、服务需求、紧迫程度与转运要求。
+- **问诊与补充**：根据主诉选择问诊方向，记录患者原话、未知项和危险信号，由医生复核摘要。
+- **研判复核**：查看候选病情、支持依据与待核实信息，可选择真实模型调用或本地检索回放。
+- **诊所资源管理**：维护演示药品库存、检查与设备状态，识别信息过期和资源缺口。
+- **真实地图比较**：使用林芝八一城区的 3 家真实医院和 405 条已收录道路，计算道路路径、里程与估算行驶时间。
+- **过程记录**：保存病历版本、处置与模拟转诊状态，导出病历并查看时间线。
 
-**Input:** skin photo, symptom text (voice — future).
-**Reasoning:** image retrieval → knowledge-graph matching → RAG → LLM diagnostic reasoning.
-**Output:** top-*k* candidate diseases, explanations grounded in KG evidence, treatment suggestions, follow-up questions, and referral recommendations — for all **12 target diseases**.
+医院资料包含公开来源，地图保留数据出处。医院当次接收、实际院区入口、实时路况、车辆和等待时间仍需核实，当前没有向医院发送真实转诊申请的接口。
 
-## Pipeline
+## 如何使用
 
-```text
-skin photo   -> DINOv2 image embedding -> nearest-neighbour retrieval -> candidate diseases
-symptom text -> KG scoring over candidates (symptoms / visual features / differences)
-candidates + KG facts + DermNet reference -> LLM (GPT-5 or open model) -> ranked diagnosis
-```
-
-The image narrows the diagnosis to a shortlist; the knowledge graph + symptoms + LLM reason over that shortlist to pick and explain the answer. Images are stored separately from the knowledge graph and joined only by `disease_name`.
-
-## Setup
-
-### 1. Environment
-
-Requires **Python 3.13**. Create a virtual environment and install dependencies:
-
-```bash
-python3 -m venv venv
-source venv/bin/activate        # Windows: .\venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-For the API-free, text-only web demo on Windows, the smaller installation is
-enough:
+推荐使用 **Python 3.13**。在项目根目录打开 PowerShell：
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install fastapi uvicorn python-multipart pandas
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-demo.txt
 ```
 
-The full `requirements.txt` is only needed for image encoding, evaluation, PDF
-reports, and external LLM providers.
+安装后双击 `Start-MedRAGPlus.cmd`，打开：
 
-### 2. API keys (`.env`, optional)
+**<http://127.0.0.1:8765/workbench>**
 
-Without an API key, the web app now runs in a conservative offline mode that
-shows KG matches and bundled DermNet reference fields. To enable LLM reasoning,
-copy the template and fill it in:
+双击 `Stop-MedRAGPlus.cmd` 停止后台服务。本机病历会保留。
+
+也可在终端启动，适用于其他操作系统：
 
 ```bash
-cp .env.example .env
+python -m uvicorn app.server:app --host 127.0.0.1 --port 8765
 ```
 
-Then edit `.env`:
+### 不使用模型密钥
 
+进入“设置”，选择“本地检索回放”。该模式用于查看检索与资源匹配流程，不会调用外部模型。地图和道路计算也在本机完成。
+
+### 使用真实模型
+
+复制 `.env.example` 为 `.env`，填写自己的 `DEEPSEEK_API_KEY`。模型名称和服务地址可在同一文件配置。工作台调用时关闭思考模式；真实调用会把本次患者描述与检索证据发送至所配置的模型服务。
+
+`.env`、运行日志和本机病历数据库均已排除在版本管理及冻结包之外。
+
+## 建议操作顺序
+
+1. 打开“本次接诊”，从空白记录开始，或选择一个演示场景。
+2. 填写并保存病历，按需进入“问诊与补充”。
+3. 医生复核问诊摘要后，在“研判复核”查看候选病情和依据。
+4. 核实所需检查、诊所可用资源及转运要求。
+5. 进入“转诊安排”，比较医院、路线与待确认条件。
+6. 需要更换起点时，先点“调整接诊起点”，再点击地图并保存。病历或资源变化后重新生成方案。
+7. 通过“查看联系清单”核实接收条件，并在“处置方案”中记录后续处理。
+
+详细说明见 [使用手册](DEMO.md)、[应用说明](app/README.md) 和 [真实医院与道路说明](docs/referral-demo.md)。
+
+## 目前的实现边界
+
+当前总控部分是工作流和规则模块，医学证据部分是已有检索与模型管线。完整总控智能体、完整 MedRAGPlus 研究设计及其效果评估仍需后续实现。
+
+工作台包含 14 个成人演示方向和有限主诉配置，尚未经临床验证。儿童、孕产妇和触发危险信号的情况交由人工评估。患者、诊所库存、接收回执和预置病例经验为演示内容。经验库本轮暂不纳入主工作流；公开病例数据的试验脚本保留，尚未据此证明检索效果得到改善。
+
+## 原有皮肤科研究模块
+
+仓库同时保留原有的 12 类皮肤病研究管线，入口为 `/`。它可以使用症状描述和可选皮肤照片进行候选检索：
+
+```text
+皮肤照片 → 图像特征编码 → 相似图像检索 → 候选病种
+症状描述 → 知识图谱匹配 → 医学参考资料检索
+候选病种与证据 → 大语言模型 → 供复核的结果
 ```
-OPENAI_API_KEY=sk-...            # required (OpenAI GPT-5)
-OPENAI_MODEL=gpt-5-nano          # optional; default model
-SILICONFLOW_API_KEY=sk-...       # optional; enables open models (Qwen/DeepSeek/Gemma)
-```
 
-`.env` is gitignored — your keys stay local.
-
-### 3. Data
-
-Processed knowledge (`data/processed/knowledge/`) and the image index (`data/processed/images/image_index.csv`) are included in the repo. The **raw images are gitignored** (too large) and must be downloaded locally into `data/raw/<dataset>/` — see **Dataset Credits** below and the `scripts/ingest_*.py` adapters.
-
-### 4. Build the image embedding index
-
-Required for the photo path. Encodes the reference images with DINOv2 into a searchable vector index (regenerable; the index files are gitignored):
+图片功能需要额外安装 `requirements.txt` 中的依赖，并准备原始图片及图像索引：
 
 ```bash
 python scripts/build_embeddings.py
 ```
 
-## Run
+当前主工作台使用 `requirements-demo.txt` 即可运行，无需下载图像模型。原有皮肤科研究模块与当前工作台是两个入口，能力范围和模型配置请参见 [应用说明](app/README.md)。
 
-### 西藏转诊协同 Demo
+## 数据来源
 
-**可转发的离线版**：运行 `python scripts/build_referral_offline.py`，在 `outputs/referral-offline/` 生成单文件 HTML 和 ZIP；接收方用浏览器直接打开 HTML，无需安装和启动服务。
+| 数据 | 用途与说明 |
+| --- | --- |
+| OpenStreetMap | 林芝院区位置与道路快照；来源、下载时间和许可位于 `data/referral/real/` |
+| 医院及政府公开资料 | 医院地址、服务能力线索，具体接收条件需另行确认 |
+| DermNet | 原有皮肤科医学参考资料与知识图谱来源 |
+| 英国国家医疗服务体系公开资料 | 新增专科知识卡的参考来源，各卡片保留网址 |
+| ISIC、HAM10000、SD-198 | 原有皮肤图像研究数据与标签；原始图片需另行下载 |
+| Mendeley 疥疮图像数据 | 原有图像研究数据；标识符：`10.17632/mg6sb9b8x4.1` |
 
-新增转诊地图与8个模拟患者场景，医院档案覆盖七市地的10家医院。启动以下 Web app 后访问
-**http://localhost:8000/referral**。地图与规则无需外部API密钥；病例为模拟数据，医院资料附公开来源。
-详情、接口和数据限制见 [docs/referral-demo.md](docs/referral-demo.md)。
+原始图片、公开病例试验下载和派生图像向量文件不随源码包提供。第三方许可和原始出处随对应资料保留。
 
-### Web app (localhost)
+## 项目目录
 
-Launch the patient-facing demo UI:
+| 目录或文件 | 内容 |
+| --- | --- |
+| `app/` | 本机服务和网页界面 |
+| `src/ruraldoc/plus/` | 接诊、问诊、检索、资源决策与记录接口 |
+| `src/ruraldoc/geography.py` | 真实道路解析与路径计算 |
+| `data/referral/real/` | 真实医院、道路快照和数据来源 |
+| `data/processed/knowledge/` | 原有皮肤科知识与医学参考资料 |
+| `scripts/` | 数据准备、评估、启动与冻结打包脚本 |
+| `tests/` | 行为与接口检查 |
+| `docs/` | 数据说明、知识图谱展示与版本说明 |
+| `var/` | 本机运行记录，首次运行时生成，不上传 |
+
+## 检查与版本冻结
+
+```powershell
+$testDirectory = Join-Path (Get-Location) ('var/pytest-' + [guid]::NewGuid().ToString('N'))
+.\.venv\Scripts\python.exe -m pytest -q --basetemp $testDirectory
+```
+
+测试使用独立数据库并阻止外部模型调用。工程测试通过表示所覆盖行为符合预期，不代表临床有效性已经得到验证。
+
+冻结包包含源码、文件清单和 SHA-256 校验值，可通过以下命令重新生成到新的输出目录：
 
 ```bash
-python -m uvicorn app.server:app --port 8000
+python scripts/freeze_release.py --ref v0.2.1
 ```
 
-Then open **http://localhost:8000** in your browser. Enter an English symptom
-description to get the offline KG/reference result or, when an API key is set,
-LLM reasoning. Keep the terminal open while using it; press `Ctrl+C` to stop.
+- [v0.2.1 中文版说明](docs/releases/v0.2.1.md)
+- [v0.2.0 地图主线版本说明](docs/releases/v0.2.0.md)
 
-Photo upload remains disabled until `embeddings.npy` and
-`embeddings_meta.csv` exist under `data/processed/images/`.
-
-> If port 8000 is busy, use `--port 8001` and open `localhost:8001`.
-
-### Command line
-
-```bash
-python scripts/run_demo.py         # run the pipeline over the CSV test cases
-```
-
-## Key scripts
-
-| Script | Purpose |
-| ------ | ------- |
-| `scripts/build_embeddings.py`     | Build the DINOv2 image embedding index |
-| `scripts/ingest_isic.py` / `ingest_sd198.py` / `ingest_mendeley.py` | Ingest raw datasets into `image_index.csv` |
-| `scripts/run_eval.py`             | Evaluate image retrieval on the held-out test set |
-| `scripts/run_ablation.py`         | KG / RAG ablation (LLM vs +KG vs +KG+RAG) |
-| `scripts/run_model_comparison.py` | Baseline LLM comparison (GPT-5 / Qwen / DeepSeek / Gemma) |
-| `scripts/make_analysis_pdf.py`    | Regenerate the experimental-results report |
-
-## Project layout
-
-```
-data/processed/
-├── knowledge/        # disease-level knowledge (the KG side)
-│   ├── diseases.csv          # the 12 diseases
-│   ├── kg_edges.csv          # knowledge-graph triples
-│   └── dermnet_knowledge.csv # DermNet clinical reference (RAG)
-└── images/
-    └── image_index.csv       # image -> disease bridge (+ derived embeddings, gitignored)
-src/ruraldoc/         # pipeline: image encoder, KG reasoner, RAG, LLM client
-app/                  # FastAPI backend + web UI
-scripts/              # ingestion, evaluation, reporting
-```
-
-## Dataset Credits
-
-- **ISIC** — skin-lesion images (neoplastic diseases)
-- **HAM10000** — diagnosis-confirmation labels (`dx_type`)
-- **SD-198** (via Kaggle) — inflammatory / infectious diseases
-- **DermNet** — clinical knowledge (symptoms, treatment, referral) for the RAG reference
-- **SCAB (Mendeley)** — scabies benchmark images
-  Shiblu, Mrithunjoy Das; Abdul Aziz, Md Faisal Bin; Mahmud, Tanjim; Datta, Piklu; Hridi, Nabonita Paul; Zahra, Fatema (2026), "A Benchmark Image Dataset for Scabies Detection_2.0", Mendeley Data, V1, doi: 10.17632/mg6sb9b8x4.1
-
-> **Disclaimer:** RuralDoc is a research proof-of-concept and provides general guidance only — not a medical diagnosis. Always consult a healthcare professional.
+具体诊疗与处置由医生结合现场情况确认。本项目当前用于研究和工程演示。

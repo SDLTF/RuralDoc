@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RuralDoc — Your Health Companion</title>
+<title>基层医疗 · 皮肤科研究演示</title>
 <style>
   :root {
     --bg: #eef4f4;
@@ -166,47 +166,47 @@
         <path d="M8.8 12v3a5 5 0 0 0 10 0v-1"/><circle cx="18.8" cy="11" r="2.2"/>
       </svg>
     </div>
-    <h1>RuralDoc</h1>
-    <p class="tagline">Your health companion for skin concerns</p>
-    <p style="margin:12px 0 0;font-size:14px"><a href="/referral" style="color:#0a6f63">西藏转诊协同 Demo · 医院地图与转诊建议 →</a></p>
+    <h1>基层医疗研究演示</h1>
+    <p><a href="/workbench">进入中文接诊与转诊工作台 →</a></p><p class="tagline">皮肤症状与医学证据研究演示</p>
+    <p style="margin:12px 0 0;font-size:14px"><a href="/referral" style="color:#0a6f63">西藏转诊协同演示 · 医院地图与转诊建议 →</a></p>
   </header>
 
   <main>
     <!-- Input -->
     <section class="card" id="inputCard">
-      <h2>Tell us how you're feeling</h2>
-      <p class="help">Describe your symptoms in your own words. You can also add a photo of the affected skin. This helps us understand what it might be and what to do next.</p>
+      <h2>记录这次皮肤症状</h2>
+      <p class="help">填写症状和病程，也可添加患处照片。此页保留原有皮肤科研究流程；完整中文接诊与转诊请进入工作台。</p>
 
       <form id="form">
-        <label class="field-label" for="symptoms">Describe your symptoms</label>
+        <label class="field-label" for="symptoms">症状与病程描述</label>
         <textarea id="symptoms" name="symptoms"
-          placeholder="For example: an itchy, ring-shaped rash on my arm that has been spreading for a week…"></textarea>
+          placeholder="例如：手臂出现瘙痒性环状皮疹，持续一周并逐渐扩大……"></textarea>
 
         <div class="photo-row">
-          <label class="field-label" for="photo">Add a photo of the skin <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <label class="field-label" for="photo">添加患处照片 <span style="color:var(--muted);font-weight:400">（可选）</span></label>
           <button type="button" class="drop" id="dropBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14.5 4h-5L8 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-4z"/><circle cx="12" cy="13" r="3.5"/>
             </svg>
-            <span id="dropText">Tap to take or choose a photo</span>
+            <span id="dropText">拍摄或选择照片</span>
           </button>
           <input type="file" id="photo" name="image" accept="image/*" class="visually-hidden">
           <div class="preview" id="preview">
-            <img id="previewImg" alt="Selected skin photo preview">
+            <img id="previewImg" alt="已选择的患处照片预览">
             <span id="previewName" style="color:var(--muted);font-size:.9rem;flex:1"></span>
-            <button type="button" id="removePhoto">Remove</button>
+            <button type="button" id="removePhoto">移除</button>
           </div>
         </div>
 
         <button type="submit" class="btn" id="submitBtn">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          Check my symptoms
+          查看症状分析
         </button>
       </form>
 
       <div class="loading" id="loading" aria-live="polite">
         <div class="spinner"></div>
-        <p>Looking at your symptoms carefully…<br><span style="font-size:.9rem">This takes a few seconds.</span></p>
+        <p>正在整理症状与检索资料……<br><span style="font-size:.9rem">请稍候。</span></p>
       </div>
 
       <div class="error" id="error" role="alert"></div>
@@ -218,34 +218,33 @@
 
       <div class="section-title">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        Possible conditions
+        候选病情
       </div>
       <div id="conditions"></div>
 
       <div class="section-title" id="treatTitle">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M9 12h6M12 9v6"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
-        What you can do
+        待医生复核的处理信息
       </div>
       <div class="info-box" id="treatment"></div>
 
       <div class="section-title" id="followTitle">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .8-1 1.7M12 17h.01"/></svg>
-        Questions to think about
+        需要补充的信息
       </div>
       <div class="info-box" id="followups"></div>
 
       <div class="section-title">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M10.3 3.3 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.3a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
-        When to see a doctor
+        就诊与转诊提示
       </div>
       <div class="refer" id="referral"></div>
 
-      <button type="button" class="btn btn-ghost" id="restart">Start over</button>
+      <button type="button" class="btn btn-ghost" id="restart">重新填写</button>
     </section>
 
     <p class="disclaimer">
-      <strong>Please remember:</strong> RuralDoc gives general guidance only — it is not a medical diagnosis.
-      Always see a healthcare professional for serious, worsening, or unclear symptoms.
+      <strong>使用说明：</strong>本页用于研究演示，结果需由医生复核。症状严重、加重或原因不明时，请及时就医。
     </p>
   </main>
 </div>
@@ -264,11 +263,11 @@ photo.addEventListener("change", () => {
   previewImg.src = URL.createObjectURL(f);
   previewName.textContent = f.name;
   preview.style.display = "flex";
-  $("#dropText").textContent = "Photo added — tap to change";
+  $("#dropText").textContent = "照片已添加，点击更换";
 });
 $("#removePhoto").addEventListener("click", () => {
   photo.value = ""; preview.style.display = "none";
-  $("#dropText").textContent = "Tap to take or choose a photo";
+  $("#dropText").textContent = "拍摄或选择照片";
 });
 
 function confClass(c) {
@@ -282,7 +281,7 @@ form.addEventListener("submit", async (e) => {
   errorBox.style.display = "none";
   const symptoms = $("#symptoms").value.trim();
   if (!symptoms && !photo.files[0]) {
-    errorBox.textContent = "Please describe your symptoms or add a photo so we can help.";
+    errorBox.textContent = "请先填写症状描述或添加照片。";
     errorBox.style.display = "block"; return;
   }
   form.style.display = "none"; results.style.display = "none";
@@ -295,7 +294,7 @@ form.addEventListener("submit", async (e) => {
   try {
     const res = await fetch("/diagnose", { method: "POST", body: fd });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    if (!res.ok) throw new Error(data.error || "处理未完成，请重试。");
     render(data);
   } catch (err) {
     loading.style.display = "none"; form.style.display = "block";
@@ -311,37 +310,37 @@ function render(data) {
   const offline = data.mode === "offline";
 
   $("#resultIntro").textContent = offline
-    ? "Offline demonstration: results come from bundled KG and DermNet reference fields, without an external AI model. This is guidance, not a diagnosis."
+    ? "本地演示：结果来自已收录的知识图谱与医学参考资料，未调用外部模型。参考资料原文可能为英文，内容需由医生复核。"
     : ranked.length
-    ? "Based on what you shared, here is what this could be and what you can do. This is guidance, not a diagnosis."
-    : "We could not identify a likely condition. Please consult a healthcare professional.";
+    ? "以下为根据当前信息生成的候选病情与参考内容，请由医生复核。"
+    : "当前信息不足以形成可靠候选，请由医生进一步评估。";
 
   $("#conditions").innerHTML = ranked.map((c, i) => `
     <div class="cond">
       <div class="cond-head">
         <span class="cond-name">${esc(c.disease_name)}</span>
-        <span class="pill ${confClass(c.confidence)}">${esc((c.confidence || "possible").toUpperCase())} chance</span>
+        <span class="pill ${confClass(c.confidence)}">${esc(({high:"较高",medium:"中等",low:"较低"})[confClass(c.confidence)])}匹配程度</span>
       </div>
       <p class="cond-why">${esc(c.reasoning)}</p>
     </div>`).join("");
 
   const treat = d.treatment_suggestions;
-  $("#treatment").innerHTML = treat ? esc(treat) : "Keep the area clean and avoid scratching. See a clinician for treatment advice.";
+  $("#treatment").innerHTML = treat ? esc(treat) : "当前未生成处理建议，请咨询医生。";
 
   const fu = d.follow_up_questions || [];
   $("#followups").innerHTML = fu.length
     ? "<ul>" + fu.map(q => `<li>${esc(q)}</li>`).join("") + "</ul>"
-    : "No additional questions.";
+    : "暂无补充问题。";
 
-  const refer = d.referral_recommendation || "See a healthcare professional if you are worried or symptoms persist.";
+  const refer = d.referral_recommendation || "症状持续或令你担忧时，请由医生进一步评估。";
   const warn = d.warning_signs;
   $("#referral").innerHTML = `
     <div class="r-title">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"/><path d="M12 8v5M12 16h.01"/></svg>
-      Getting further care
+      进一步就诊
     </div>
     <p>${esc(refer)}</p>
-    ${warn ? `<p class="warn-signs"><strong>Seek care urgently if:</strong> ${esc(warn)}</p>` : ""}`;
+    ${warn ? `<p class="warn-signs"><strong>需要尽快就诊的情况：</strong> ${esc(warn)}</p>` : ""}`;
 
   loading.style.display = "none"; results.style.display = "block";
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -350,7 +349,7 @@ function render(data) {
 $("#restart").addEventListener("click", () => {
   results.style.display = "none"; form.style.display = "block";
   form.reset(); preview.style.display = "none";
-  $("#dropText").textContent = "Tap to take or choose a photo";
+  $("#dropText").textContent = "拍摄或选择照片";
   inputCard.scrollIntoView({ behavior: "smooth" });
 });
 </script>

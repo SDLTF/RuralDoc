@@ -1,22 +1,31 @@
-name: Behavioral checks
+name: 功能与语法检查
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
   test:
+    name: 验证工作台
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: 读取项目源码
+        uses: actions/checkout@v4
+      - name: 配置 Python 环境
+        uses: actions/setup-python@v5
         with:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: requirements-demo.txt
-      - uses: actions/setup-node@v4
+      - name: 配置脚本检查环境
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python -m pip install -r requirements-demo.txt
-      - run: python -m pytest -q
-      - run: node --check app/static/workbench.js
-      - run: node --check app/static/real-geography.js
-      - run: node --check app/static/dialogue.js
+      - name: 安装工作台依赖
+        run: python -m pip install -r requirements-demo.txt
+      - name: 验证接口与业务行为
+        run: python -m pytest -q
+      - name: 检查工作台脚本
+        run: node --check app/static/workbench.js
+      - name: 检查真实地图脚本
+        run: node --check app/static/real-geography.js
+      - name: 检查动态问诊脚本
+        run: node --check app/static/dialogue.js
