@@ -45,6 +45,7 @@
 | `app/static/workflow.css` | 分步布局、表单、手机适配和资源列表 |
 | `app/static/quiet-workbench.css` | 地图、详情侧栏及基础视觉样式 |
 | `app/static/real-geography.js` | 真实医院列表、道路绘制与起点编辑 |
+| `app/static/input-assist.js` | 快捷点选、原话复用与问诊复核草稿 |
 | `app/static/dialogue.js` | 动态问诊、风险核实与医生复核 |
 | `app/static/index.html` | 原有皮肤科演示界面 |
 

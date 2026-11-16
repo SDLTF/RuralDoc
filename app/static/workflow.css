@@ -158,3 +158,33 @@ body.quiet-workbench {background:#f8faf8;color:#263d33;font-size:15px;}
   .review-summary {padding:16px;font-size:13px;}
 }
 @media(prefers-reduced-motion:reduce) {.loading-dot {animation:none;}}
+
+.answer-groups {display:grid;gap:16px;margin:20px 0;}
+.answer-group>span {display:block;font-size:12px;color:#687d6d;margin-bottom:8px;}
+.answer-group>div {display:flex;flex-wrap:wrap;gap:8px;}
+.answer-chip {font:inherit;font-size:13px;min-height:39px;border:1px solid #d7e2d9;border-radius:7px;background:#fff;color:#40644e;padding:8px 13px;}
+.answer-chip:hover {border-color:#61987b;background:#f5f8f3;}
+.answer-chip[aria-pressed=true] {border-color:#236450;background:#e7f1e8;color:#205b44;box-shadow:inset 0 0 0 1px #236450;}
+.unknown-answer {margin:0 0 22px;}
+.previous-answer {background:#f4f7f2;border-radius:8px;padding:14px 16px;margin:0 0 20px;font-size:13px;}
+.previous-answer summary {cursor:pointer;color:#476650;}
+.previous-answer p {margin:12px 0;white-space:pre-wrap;line-height:1.9;}
+.selected-answer {font-size:13px;line-height:1.8;padding:12px 0 0;color:#42674e;white-space:pre-wrap;}
+.selected-answer strong {font-weight:500;}
+.quiet-workbench .risk-choice-row {display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;padding:16px 0;border-bottom:1px solid #e6ece5;}
+.risk-choice-row legend {float:left;font-size:14px;line-height:1.9;max-width:440px;}
+.risk-options {display:flex;gap:7px;margin-left:auto;}
+.risk-option {position:relative;cursor:pointer;}
+.risk-option input {position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;}
+.quiet-workbench .risk-option input[type=radio] {min-height:0;}
+.risk-option span {display:block;white-space:nowrap;padding:8px 14px;border:1px solid #dce5dc;border-radius:6px;font-size:13px;}
+.risk-option input:checked+span {background:#e7f1e8;border-color:#236450;color:#236450;box-shadow:inset 0 0 0 1px #236450;}
+.risk-option input[value=present]:checked+span {background:#fff0ed;border-color:#a94435;color:#a94435;box-shadow:inset 0 0 0 1px #a94435;}
+.risk-option input[value=unknown]:checked+span {background:#fff7e7;border-color:#957334;color:#806126;box-shadow:inset 0 0 0 1px #957334;}
+.risk-option input:focus-visible+span {outline:3px solid #80ad97;outline-offset:3px;}
+#replyInput textarea {min-height:96px;}
+@media(max-width:560px) {
+  .risk-choice-row legend {max-width:100%;float:none;}
+  .risk-options {width:100%;margin:0;}
+  .risk-option {flex:1;text-align:center;}
+}

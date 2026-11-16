@@ -31,16 +31,37 @@ function routeUrl(page) {
   return "#/" + page + (FLOW_STEPS.some(([id]) => id === page) && state.view ? "?case=" + encodeURIComponent(state.view.patient.id) : "");
 }
 
+function intakeKey(id = null) { return "ruraldocDraft:" + (id || "new"); }
+
+function readIntakeDraft(id = null) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(intakeKey(id)) || sessionStorage.getItem("ruraldocDraft") || "null");
+    return saved?.id === id ? saved : null;
+  } catch { return null; }
+}
+
 function rememberDraft() {
   if (!state.draft) return;
-  sessionStorage.setItem("ruraldocDraft", JSON.stringify({id: state.view?.patient.id || null, revision: state.view?.patient.revision, draft: state.draft}));
+  const id = state.view?.patient.id || null;
+  try { sessionStorage.setItem(intakeKey(id), JSON.stringify({id, revision: state.view?.patient.revision, draft: state.draft})); }
+  catch { /* 会话存储不可用时保留当前页输入。 */ }
 }
 
 function restoreDraft(id = null, revision) {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem("ruraldocDraft") || "null");
-    if (saved && saved.id === id && saved.revision === revision) state.draft = saved.draft;
-  } catch { sessionStorage.removeItem("ruraldocDraft"); }
+  const saved = readIntakeDraft(id);
+  if (saved && saved.revision === revision) state.draft = saved.draft;
+}
+
+function unfinishedIntake() {
+  const draft = readIntakeDraft()?.draft;
+  return draft && (draft.name_alias?.trim() || draft.text?.trim() || draft.age !== "" && draft.age != null) ? draft : null;
+}
+
+function resumeIntake() {
+  const draft = unfinishedIntake();
+  newIntake(false);
+  if (draft) state.draft = draft;
+  navigate("intake");
 }
 
 function navigate(page, replace = false) {
@@ -92,7 +113,8 @@ function flowHeader(page, title, description) {
 
 function renderHome() {
   const patients = state.data.encounters.slice(0, 4);
-  return `<section class="home-screen"><div class="home-intro"><p class="eyebrow">基层接诊工作台</p><h1 id="screenHeading" tabindex="-1">从一次接诊开始</h1><p>记录患者情况，逐步完成问诊、复核和处置。</p><button class="button primary" id="newCase">新建接诊 <span aria-hidden="true">→</span></button><button class="text-button" data-detail="examples">先用示例体验</button></div><section class="recent-section"><div class="section-line"><h2>最近接诊</h2>${patients.length ? '<button class="text-button" data-route="records">全部记录 →</button>' : ""}</div>${patientRows(patients) || '<p class="quiet-empty">暂无接诊记录。新建后，记录会保存在这里。</p>'}</section></section>`;
+  const draft = unfinishedIntake();
+  return `<section class="home-screen"><div class="home-intro"><p class="eyebrow">基层接诊工作台</p><h1 id="screenHeading" tabindex="-1">从一次接诊开始</h1><p>记录患者情况，逐步完成问诊、复核和处置。</p>${draft ? '<button class="button primary" data-action="resume-intake">继续未完成的接诊 →</button><button class="text-button" id="newCase">另建一份接诊</button>' : '<button class="button primary" id="newCase">新建接诊 <span aria-hidden="true">→</span></button><button class="text-button" data-detail="examples">先用示例体验</button>'}</div><section class="recent-section"><div class="section-line"><h2>最近接诊</h2>${patients.length ? '<button class="text-button" data-route="records">全部记录 →</button>' : ""}</div>${patientRows(patients) || '<p class="quiet-empty">暂无接诊记录。新建后，记录会保存在这里。</p>'}</section></section>`;
 }
 
 function patientRows(patients) {

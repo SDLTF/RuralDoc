@@ -30,4 +30,6 @@ jobs:
       - name: 检查动态问诊脚本
         run: node --check app/static/dialogue.js
       - name: 检查分步导航与草稿恢复
-        run: node --test tests/workflow.test.cjs
+        run: node --test tests/workflow.test.cjs tests/input-assist.test.cjs
+      - name: 检查快捷输入脚本
+        run: node --check app/static/input-assist.js

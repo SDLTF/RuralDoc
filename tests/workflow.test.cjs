@@ -90,3 +90,24 @@ test('重新规划后已关闭的旧转诊不会遮住新方案的确认入口',
   c.state.view.referrals.push({plan_id:'new',status:'requested'});
   assert.equal(c.currentReferral().plan_id, 'new');
 });
+
+test('不同患者的接诊草稿分别保存，首页可继续未完成的接诊', () => {
+  const c=fixture();
+  c.newIntake();
+  c.state.draft.name_alias='尚未保存';
+  c.state.draft.text='需要继续填写';
+  c.rememberDraft();
+  c.state.view={patient:{id:'a',revision:1}};
+  c.state.draft={text:'患者甲的修改'};
+  c.rememberDraft();
+  c.state.view={patient:{id:'b',revision:1}};
+  c.state.draft={text:'患者乙的修改'};
+  c.rememberDraft();
+  c.restoreDraft('a',1);
+  assert.equal(c.state.draft.text,'患者甲的修改');
+  c.state.view=null;
+  c.state.draft=null;
+  c.resumeIntake();
+  assert.equal(c.state.draft.text,'需要继续填写');
+  assert.equal(c.currentPage(),'intake');
+});
