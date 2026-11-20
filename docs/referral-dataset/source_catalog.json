@@ -1,0 +1,980 @@
+[
+  {
+    "id": "aci_bench",
+    "name": "ACI-Bench 模拟临床对话与病历",
+    "kind": "synthetic",
+    "lang": "en",
+    "github": "wyim/aci-bench",
+    "branch": "main",
+    "license": "以归档 LICENSE/README 为准",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:41:20+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\aci_bench\\repository.zip",
+        "bytes": 23201702,
+        "sha256": "967a4a266e48b37173de2cc0377ddbfae23b1455fb7734b3ee4eafdb368c2580",
+        "url": "https://codeload.github.com/wyim/aci-bench/zip/refs/heads/main",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "url": "https://github.com/wyim/aci-bench",
+    "status": "downloaded",
+    "seconds": 34.9
+  },
+  {
+    "id": "care_bench",
+    "name": "CARE-Bench 重构分诊评测病例",
+    "kind": "reconstructed_benchmark",
+    "lang": "en",
+    "github": "ningkko/CARE-bench",
+    "branch": "main",
+    "license": "CC-BY-NC-4.0（数据）；代码许可另核实",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:41:55+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\care_bench\\repository.zip",
+        "bytes": 1153282,
+        "sha256": "0a3576592eda35945924dc86d42f861d80fe0f723fd3e2346a693925cae6dee1",
+        "url": "https://codeload.github.com/ningkko/CARE-bench/zip/refs/heads/main",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "url": "https://github.com/ningkko/CARE-bench",
+    "status": "downloaded",
+    "seconds": 2.6
+  },
+  {
+    "id": "chatdoctor",
+    "name": "ChatDoctor 公开医疗对话",
+    "kind": "consultation",
+    "lang": "en",
+    "github": "Kent0n-Li/ChatDoctor",
+    "branch": "main",
+    "license": "仓库 Apache-2.0；原问诊站点文本权利需分别核实",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:08+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\chatdoctor\\repository.zip",
+        "bytes": 8715122,
+        "sha256": "ed9f7a59ad9d3520ffe6db3bf74c8ea35cfaa199d3784865ac10716c4eaef078",
+        "url": "https://codeload.github.com/Kent0n-Li/ChatDoctor/zip/refs/heads/main",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "url": "https://github.com/Kent0n-Li/ChatDoctor",
+    "status": "downloaded",
+    "seconds": 7.8
+  },
+  {
+    "id": "cmb",
+    "name": "CMB 中文临床案例及医学考试",
+    "kind": "educational",
+    "lang": "zh",
+    "hf": "FreedomIntelligence/CMB",
+    "select": [
+      "CMB-datasets.zip",
+      "README.md"
+    ],
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:40:36+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\cmb\\CMB-datasets.zip",
+        "bytes": 30079706,
+        "sha256": "246acbb40a4406b7c5457ad885379f76c24cdf7d3487adcdb17d8d8d557221b7",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/CMB/resolve/935fbc09edf1303d89872b21265ff597f426ac0d/CMB-datasets.zip?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\cmb\\README.md",
+        "bytes": 8713,
+        "sha256": "522729bbc6721367b2093ab5092e1392cebe53eb80e2046954c30dd5333ff94d",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/CMB/resolve/935fbc09edf1303d89872b21265ff597f426ac0d/README.md?download=true",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "revision": "935fbc09edf1303d89872b21265ff597f426ac0d",
+    "license": "apache-2.0",
+    "url": "https://huggingface.co/datasets/FreedomIntelligence/CMB",
+    "status": "downloaded",
+    "seconds": 43.9
+  },
+  {
+    "id": "cmdd",
+    "name": "CMDD 中文医疗问答",
+    "kind": "consultation",
+    "lang": "zh",
+    "github": "Toyhom/Chinese-medical-dialogue-data",
+    "branch": "master",
+    "license": "仓库 MIT；原问诊文本权利仍按来源条款核实",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:07+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\cmdd\\repository.zip",
+        "bytes": 151114995,
+        "sha256": "1b25d4fffdde923d999fd924c5deaa0eb9c0e5090509a45af8e13e927148f397",
+        "url": "https://codeload.github.com/Toyhom/Chinese-medical-dialogue-data/zip/refs/heads/master",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "url": "https://github.com/Toyhom/Chinese-medical-dialogue-data",
+    "status": "downloaded",
+    "seconds": 200.3
+  },
+  {
+    "id": "cmedqa1",
+    "name": "cMedQA v1 中文问答（与 v2 重叠）",
+    "kind": "consultation",
+    "lang": "zh",
+    "github": "zhangsheng93/cMedQA",
+    "branch": "master",
+    "license": "非商业研究（README）",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:39:26+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\cmedqa1\\repository.zip",
+        "bytes": 28835643,
+        "sha256": "c68d6348148be105749fcc18d1f0aa48a1f246d4bddeb75abedd5dfd03e60645",
+        "url": "https://codeload.github.com/zhangsheng93/cMedQA/zip/refs/heads/master",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "url": "https://github.com/zhangsheng93/cMedQA",
+    "status": "downloaded",
+    "seconds": 47.6
+  },
+  {
+    "id": "cmedqa2",
+    "name": "cMedQA2 中文医疗问答",
+    "kind": "consultation",
+    "lang": "zh",
+    "github": "zhangsheng93/cMedQA2",
+    "branch": "master",
+    "license": "数据仅限非商业研究（README）；代码 GPL-3.0",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:07+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\cmedqa2\\repository.zip",
+        "bytes": 63855942,
+        "sha256": "32eab86b2be50799fc2dd74ea69c2b5f4aa06eaed72e1b1cbdba5984190ebff5",
+        "url": "https://codeload.github.com/zhangsheng93/cMedQA2/zip/refs/heads/master",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "url": "https://github.com/zhangsheng93/cMedQA2",
+    "status": "downloaded",
+    "seconds": 51.3
+  },
+  {
+    "id": "eicu_demo",
+    "name": "eicu-crd-demo 公开演示版",
+    "kind": "structured_ehr",
+    "lang": "en",
+    "url": "https://physionet.org/content/eicu-crd-demo/2.0/",
+    "direct": [
+      [
+        "https://physionet.org/files/eicu-crd-demo/2.0/patient.csv.gz",
+        "patient.csv.gz",
+        null
+      ],
+      [
+        "https://physionet.org/files/eicu-crd-demo/2.0/LICENSE.txt",
+        "LICENSE.txt",
+        null
+      ],
+      [
+        "https://physionet.org/files/eicu-crd-demo/2.0/SHA256SUMS.txt",
+        "SHA256SUMS.txt",
+        null
+      ],
+      [
+        "https://physionet.org/content/eicu-crd-demo/get-zip/2.0/",
+        "complete_demo.zip",
+        null
+      ]
+    ],
+    "license": "Open Data Commons Open Database License v1.0",
+    "coverage": "公开演示版完整压缩包；转诊相关表另存便于处理",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T20:05:48+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\eicu_demo\\patient.csv.gz",
+        "bytes": 136791,
+        "sha256": "15e1eb52169828e3cfff3b67132a087298de4d0365bbb31bb294f6043bffd474",
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0/patient.csv.gz",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\eicu_demo\\LICENSE.txt",
+        "bytes": 25815,
+        "sha256": "bcdfcd4f31c790e30fb645dc36414907172405897adff329ad379eed85d12017",
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0/LICENSE.txt",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\eicu_demo\\SHA256SUMS.txt",
+        "bytes": 2710,
+        "sha256": "245c711c2e23d5e6e3d144609440a0bfd9352dfab74589ffce399eab9dbf79a3",
+        "url": "https://physionet.org/files/eicu-crd-demo/2.0/SHA256SUMS.txt",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\eicu_demo\\complete_demo.zip",
+        "bytes": 54728526,
+        "sha256": "4328a69a934014acc3719d17e1c503244fb94ffec98154687ea7ca79daee315a",
+        "url": "https://physionet.org/content/eicu-crd-demo/get-zip/2.0/",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "status": "downloaded",
+    "seconds": 326.8
+  },
+  {
+    "id": "healthcaremagic",
+    "name": "HealthCareMagic-100k 医患问答",
+    "kind": "consultation",
+    "lang": "en",
+    "hf": "lavita/ChatDoctor-HealthCareMagic-100k",
+    "url": "https://huggingface.co/datasets/lavita/ChatDoctor-HealthCareMagic-100k",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:39:26+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\healthcaremagic\\README.md",
+        "bytes": 542,
+        "sha256": "1eddb15b2aa325977eee689807feccbf407c832084c5799e40f625dfef656fdf",
+        "url": "https://huggingface.co/datasets/lavita/ChatDoctor-HealthCareMagic-100k/resolve/505443eac4e99ccedeffbb6f640061223d1d4bb3/README.md?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\healthcaremagic\\data\\train-00000-of-00001-5e7cb295b9cff0bf.parquet",
+        "bytes": 70518148,
+        "sha256": "8a7c2759464574b93a5a3ec1458760ebcd459d328d3b595f10ae29f05cb04f8c",
+        "url": "https://huggingface.co/datasets/lavita/ChatDoctor-HealthCareMagic-100k/resolve/505443eac4e99ccedeffbb6f640061223d1d4bb3/data/train-00000-of-00001-5e7cb295b9cff0bf.parquet?download=true",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "revision": "505443eac4e99ccedeffbb6f640061223d1d4bb3",
+    "license": "未声明",
+    "status": "downloaded",
+    "seconds": 84.3
+  },
+  {
+    "id": "huatuo_consultation",
+    "name": "Huatuo26M 问诊问题及回答链接",
+    "kind": "consultation_question_only",
+    "lang": "zh",
+    "hf": "FreedomIntelligence/huatuo_consultation_qa",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:54:24+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_consultation\\README.md",
+        "bytes": 1865,
+        "sha256": "f3aca57acf282d2e8986d213a312dc69f39e6de50f92689209a5da5eea3f18f5",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_consultation_qa/resolve/b0f5723c7ec234f947823408a103c0dc07a52e1d/README.md?download=true",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_consultation\\test_datasets.jsonl",
+        "bytes": 137644,
+        "sha256": "71697861b24adb4f40865dc392001677c6532831c427d0e58a99792e083d83bf",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_consultation_qa/resolve/b0f5723c7ec234f947823408a103c0dc07a52e1d/test_datasets.jsonl?download=true",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_consultation\\train_datasets.jsonl",
+        "bytes": 4536646679,
+        "sha256": "c199e03129d1007f1f8692ddc4fec990f57e6cd7cd3e64e2ac712d97669f4e1b",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_consultation_qa/resolve/b0f5723c7ec234f947823408a103c0dc07a52e1d/train_datasets.jsonl?download=true",
+        "ranged": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_consultation\\validation_datasets.jsonl",
+        "bytes": 139455,
+        "sha256": "e663f16800a19993fca8f1b3eb3095133ceae9cddd89a0006ef0f67c3b13f0a9",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_consultation_qa/resolve/b0f5723c7ec234f947823408a103c0dc07a52e1d/validation_datasets.jsonl?download=true",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "revision": "b0f5723c7ec234f947823408a103c0dc07a52e1d",
+    "license": "apache-2.0",
+    "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_consultation_qa",
+    "status": "downloaded",
+    "seconds": 1138.7
+  },
+  {
+    "id": "huatuo_encyclopedia",
+    "name": "Huatuo26M 医疗百科问答",
+    "kind": "knowledge",
+    "lang": "zh",
+    "hf": "FreedomIntelligence/huatuo_encyclopedia_qa",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:59+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_encyclopedia\\README.md",
+        "bytes": 1317,
+        "sha256": "5b61732a3f03c33614a95872e4ccbc0cfd893b5335a35d5b1699ffe3ba68e3cc",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_encyclopedia_qa/resolve/2989899dd5bed83cf9bd17cf9fff9889705436e2/README.md?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_encyclopedia\\test_datasets.jsonl",
+        "bytes": 1713540,
+        "sha256": "39b9f17f71fd0ecd5e3026538210bfc3ffb3dc158eee968fa18096bd83e8c6f7",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_encyclopedia_qa/resolve/2989899dd5bed83cf9bd17cf9fff9889705436e2/test_datasets.jsonl?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_encyclopedia\\train_datasets.jsonl",
+        "bytes": 604103775,
+        "sha256": "d89c034a924b63c66f94e3a920b9872ed1a609d66d8ad79d8f747374521e9285",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_encyclopedia_qa/resolve/2989899dd5bed83cf9bd17cf9fff9889705436e2/train_datasets.jsonl?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_encyclopedia\\validation_datasets.jsonl",
+        "bytes": 1688211,
+        "sha256": "f5ff7a50cf3958a7e6368d06b50e8769cf9c8a86d9713739580ef069f02fb500",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_encyclopedia_qa/resolve/2989899dd5bed83cf9bd17cf9fff9889705436e2/validation_datasets.jsonl?download=true",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "revision": "2989899dd5bed83cf9bd17cf9fff9889705436e2",
+    "license": "apache-2.0",
+    "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_encyclopedia_qa",
+    "status": "downloaded",
+    "seconds": 509.3
+  },
+  {
+    "id": "huatuo_kg",
+    "name": "Huatuo26M 医学知识图谱问答",
+    "kind": "knowledge",
+    "lang": "zh",
+    "hf": "FreedomIntelligence/huatuo_knowledge_graph_qa",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:40:21+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_kg\\README.md",
+        "bytes": 1238,
+        "sha256": "29aedcf4378c402cc2ca30b57b6f266e1c37a81cf9cac60d694e833c790fdda1",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_knowledge_graph_qa/resolve/b01fb013d5595abe18c97408dd2fc939e4f7ea3f/README.md?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_kg\\test_datasets.jsonl",
+        "bytes": 174081,
+        "sha256": "56d4dc9f0fdf5dd43ee652ea6bd1567d698cf2a9d7b288f00e203a18e0bda82f",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_knowledge_graph_qa/resolve/b01fb013d5595abe18c97408dd2fc939e4f7ea3f/test_datasets.jsonl?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_kg\\train_datasets.jsonl",
+        "bytes": 148347165,
+        "sha256": "7716b46897e2dbef177af91670b2afd1d4989582bc237465a7fc574cc8269c1f",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_knowledge_graph_qa/resolve/b01fb013d5595abe18c97408dd2fc939e4f7ea3f/train_datasets.jsonl?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_kg\\validation_datasets.jsonl",
+        "bytes": 321211,
+        "sha256": "fd5920e32f7343a31e2501b49b3e4061f703b6fb537e54881905a0a7b5bf8c39",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_knowledge_graph_qa/resolve/b01fb013d5595abe18c97408dd2fc939e4f7ea3f/validation_datasets.jsonl?download=true",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "revision": "b01fb013d5595abe18c97408dd2fc939e4f7ea3f",
+    "license": "apache-2.0",
+    "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo_knowledge_graph_qa",
+    "status": "downloaded",
+    "seconds": 201.3
+  },
+  {
+    "id": "huatuo_lite",
+    "name": "Huatuo26M-Lite 改写问答",
+    "kind": "rewritten_consultation",
+    "lang": "zh",
+    "hf": "FreedomIntelligence/Huatuo26M-Lite",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:16+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_lite\\README.md",
+        "bytes": 4242,
+        "sha256": "5a2bef20ddc411b0f589ad3d6772c6f9e1ddf51e05b7c63534394500f62961e9",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/Huatuo26M-Lite/resolve/90ce61699e90568db82cdce4c4035c6918d70aa6/README.md?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_lite\\format_data.jsonl",
+        "bytes": 138220325,
+        "sha256": "84b849f07ab3b9517443f5efeb6c7230dcadf1f71ccaf41f3bf889e53618d4e8",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/Huatuo26M-Lite/resolve/90ce61699e90568db82cdce4c4035c6918d70aa6/format_data.jsonl?download=true",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "revision": "90ce61699e90568db82cdce4c4035c6918d70aa6",
+    "license": "apache-2.0",
+    "url": "https://huggingface.co/datasets/FreedomIntelligence/Huatuo26M-Lite",
+    "status": "downloaded",
+    "seconds": 185.1
+  },
+  {
+    "id": "huatuo_test",
+    "name": "Huatuo26M 公开问答测试集",
+    "kind": "mixed_qa",
+    "lang": "zh",
+    "hf": "FreedomIntelligence/huatuo26M-testdatasets",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:40:28+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_test\\README.md",
+        "bytes": 1496,
+        "sha256": "14c2a4d35bffc991128fa5ddc6a87c4afe308c5fc2d11010188afdd8346f07d6",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo26M-testdatasets/resolve/b514b9531acad249fef0052321b98dea2e9bcb50/README.md?download=true",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\huatuo_test\\test_datasets.jsonl",
+        "bytes": 3151508,
+        "sha256": "79a587b05bbcdc9935b70c4a46c8c9db8b9b1d4e5150b78d6dcc3a6132a24050",
+        "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo26M-testdatasets/resolve/b514b9531acad249fef0052321b98dea2e9bcb50/test_datasets.jsonl?download=true",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "revision": "b514b9531acad249fef0052321b98dea2e9bcb50",
+    "license": "apache-2.0",
+    "url": "https://huggingface.co/datasets/FreedomIntelligence/huatuo26M-testdatasets",
+    "status": "downloaded",
+    "seconds": 8.6
+  },
+  {
+    "id": "icliniq",
+    "name": "iCliniq-10k 公开问诊",
+    "kind": "consultation",
+    "lang": "en",
+    "url": "https://github.com/Kent0n-Li/ChatDoctor",
+    "license": "作者公开研究数据；原问诊站点权利需核实",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\icliniq\\icliniq.json",
+        "sha256": "e9860b3763eb458a8b937a14b1ddcbf2ae535b8e56284706fe994e41ae7653fb",
+        "bytes": 19536692,
+        "url": "https://drive.google.com/file/d/1ZKbqgYqWc7DJHs3N9TQYQVPdDQmZaClA/view"
+      }
+    ],
+    "errors": [],
+    "access": "anonymous_direct_download",
+    "status": "downloaded"
+  },
+  {
+    "id": "imcs21",
+    "name": "IMCS-21 中文儿科问诊",
+    "kind": "consultation",
+    "lang": "zh",
+    "local": [
+      [
+        "D:\\Code\\dc\\RuralDoc-main\\data\\raw\\public_case_pilot\\imcs21\\train.json",
+        "train.json"
+      ],
+      [
+        "D:\\Code\\dc\\RuralDoc-main\\data\\raw\\public_case_pilot\\imcs21\\dev.json",
+        "dev.json"
+      ],
+      [
+        "D:\\Code\\dc\\RuralDoc-main\\data\\raw\\public_case_pilot\\imcs21\\README.upstream.md",
+        "README.upstream.md"
+      ]
+    ],
+    "url": "https://github.com/lemuria-wchen/imcs21",
+    "license": "未见单独数据许可；作者公开研究数据，保留原始条款",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:07+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\imcs21\\train.json",
+        "bytes": 43441711,
+        "sha256": "2760c987d0f438785992ed7e7a622ea1a45ad9231506f4f926e8dce840d3d117",
+        "url": "https://raw.githubusercontent.com/lemuria-wchen/imcs21/836048f491704011dba229a5bd04db5f7f4d2bbe/dataset/train.json",
+        "reused_local": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\imcs21\\dev.json",
+        "bytes": 14762499,
+        "sha256": "e1c354383a9b3769015411651ad362ce4bd8fb4944cf46fe1114b474ab9bee80",
+        "url": "https://raw.githubusercontent.com/lemuria-wchen/imcs21/836048f491704011dba229a5bd04db5f7f4d2bbe/dataset/dev.json",
+        "reused_local": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\imcs21\\README.upstream.md",
+        "bytes": 17791,
+        "sha256": "7d3673646116edb23f9ed6c5671959ec2c679ec46d266bdbe70640d4dfb1c579",
+        "url": "https://raw.githubusercontent.com/lemuria-wchen/imcs21/836048f491704011dba229a5bd04db5f7f4d2bbe/README.md",
+        "reused_local": true
+      }
+    ],
+    "errors": [],
+    "status": "downloaded",
+    "seconds": 0.2
+  },
+  {
+    "id": "lcmdc",
+    "name": "LCMDC 中文医疗对话",
+    "kind": "consultation",
+    "lang": "zh",
+    "direct": [
+      [
+        "https://zenodo.org/records/13771008/files/dataset.zip?download=1",
+        "dataset.zip",
+        342105000
+      ]
+    ],
+    "url": "https://zenodo.org/records/13771008",
+    "license": "CC-BY-4.0（Zenodo 13771008 元数据）",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:14+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\lcmdc\\dataset.zip",
+        "bytes": 342089312,
+        "sha256": "875ac48ac6bdac22934bf80d4f0566063367fe7b210a36f2344a2dcf478fe6a4",
+        "url": "https://zenodo.org/records/13771008/files/dataset.zip?download=1",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "status": "downloaded",
+    "seconds": 512.9
+  },
+  {
+    "id": "medchain",
+    "name": "MedChain 中文病例",
+    "kind": "published_case",
+    "lang": "zh",
+    "local": [
+      [
+        "C:\\Users\\31529\\AppData\\Local\\Temp\\ruraldoc-referral-audit-medchain.json",
+        "merged_cases.json"
+      ]
+    ],
+    "url": "https://huggingface.co/datasets/ljwztc/MedChain",
+    "license": "CC-BY-NC-4.0",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:07+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\medchain\\merged_cases.json",
+        "bytes": 49554057,
+        "sha256": "2cf96ced63f0637371c321e4368229cc650f97a6e63ea18d5a3c25e011ce637e",
+        "url": "https://huggingface.co/datasets/ljwztc/MedChain/resolve/769a6de3333bf1ab5e283d2ccbdba62029686a07/merged_cases.json",
+        "reused_local": true
+      }
+    ],
+    "errors": [],
+    "status": "downloaded",
+    "seconds": 0.1,
+    "metadata_revision": "769a6de3333bf1ab5e283d2ccbdba62029686a07",
+    "metadata_note": "原始数据先前下载，本次查询的元数据版本不冒充原文件修订号。"
+  },
+  {
+    "id": "meddg",
+    "name": "MedDG 中文医患对话",
+    "kind": "consultation",
+    "lang": "zh",
+    "url": "https://github.com/lwgkzl/MedDG",
+    "access": "anonymous_public_drive",
+    "license": "以原提供方条款为准",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\read\\dev.txt",
+        "bytes": 7550033,
+        "sha256": "343d334b1cae6d4a155d4b94cb8145e902155946c8c6e6d4ca490629866b2501",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\read\\test.txt",
+        "bytes": 3776816,
+        "sha256": "560b241bc966c4c0471a7b191786047b1f2213b567a19579ec52d490e9339566",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\read\\train.txt",
+        "bytes": 56597111,
+        "sha256": "ccdfe166b82fb12ff3629f5d05ca823202244ee2c7ed1fc1a5fad91beefaeb05",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\160_last_topic2num.pk",
+        "bytes": 2972,
+        "sha256": "615f97fe4dd21562b5ec6bd81d69f5f6e247cb78f7f70c16d581689ed845c96f",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\dev.pk",
+        "bytes": 3813650,
+        "sha256": "09d323890d38b027c5aa09b29d6e0eccb7a409b4ffcb91e543833d5282322e9b",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\gen_dev.pk",
+        "bytes": 8500397,
+        "sha256": "40d38c0045c1dda84eeef34db9c3118e0910910c10a192133fc0c8be8005e837",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\gen_test.pk",
+        "bytes": 4247233,
+        "sha256": "71f1ffda40198e3d7c1ec8977ce77614d6252a6affebdde655d9174766242ea1",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\gen_train.pk",
+        "bytes": 63954764,
+        "sha256": "df2456fdc28ab6556a6f44b4d0a70fc8d826b887091cb8ccc3d424763c661ad6",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\moban_dic.pk",
+        "bytes": 10788873,
+        "sha256": "75f655942a165888e5499c62f0921dd8e496f0606f3a092acba4716f24637cf7",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\new_cy_bii.pk",
+        "bytes": 430756,
+        "sha256": "6169eb735a53e4d9b10d3f73f72d0d76b0bc2541ed04bfbabfc2e6ea84389866",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\test.pk",
+        "bytes": 1891827,
+        "sha256": "4e5cc62df27a0ec2e8520bc3a093a549ed76a876d09537c1216b0abbff97ff7e",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\meddg\\train.pk",
+        "bytes": 28473156,
+        "sha256": "9940ca6bfa90ad53323aca233b12b87b4eb3e7d83ebd96aa8f1c17753d7b6744",
+        "url": "https://drive.google.com/drive/folders/109WnXlNhmqttxYwb4EEscYGcA_-eq8Eg"
+      }
+    ],
+    "errors": [],
+    "status": "downloaded"
+  },
+  {
+    "id": "medquad",
+    "name": "MedQuAD 医疗知识问答",
+    "kind": "knowledge",
+    "lang": "en",
+    "github": "abachaa/MedQuAD",
+    "branch": "master",
+    "license": "CC-BY-4.0；部分原站回答因版权未提供",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:09+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\medquad\\repository.zip",
+        "bytes": 16185461,
+        "sha256": "45aeef400844f3551a7862c3378cc9edf72818ef09d6c1d400f227207ee5179d",
+        "url": "https://codeload.github.com/abachaa/MedQuAD/zip/refs/heads/master",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "url": "https://github.com/abachaa/MedQuAD",
+    "status": "downloaded",
+    "seconds": 21.9
+  },
+  {
+    "id": "mimic_ed_demo",
+    "name": "mimic-iv-ed-demo 公开演示版",
+    "kind": "structured_ehr",
+    "lang": "en",
+    "url": "https://physionet.org/content/mimic-iv-ed-demo/2.2/",
+    "direct": [
+      [
+        "https://physionet.org/files/mimic-iv-ed-demo/2.2/ed/edstays.csv.gz",
+        "ed/edstays.csv.gz",
+        null
+      ],
+      [
+        "https://physionet.org/files/mimic-iv-ed-demo/2.2/LICENSE.txt",
+        "LICENSE.txt",
+        null
+      ],
+      [
+        "https://physionet.org/files/mimic-iv-ed-demo/2.2/SHA256SUMS.txt",
+        "SHA256SUMS.txt",
+        null
+      ],
+      [
+        "https://physionet.org/content/mimic-iv-ed-demo/get-zip/2.2/",
+        "complete_demo.zip",
+        null
+      ]
+    ],
+    "license": "Open Data Commons Open Database License v1.0",
+    "coverage": "公开演示版完整压缩包；转诊相关表另存便于处理",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T20:11:15+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_ed_demo\\ed\\edstays.csv.gz",
+        "bytes": 6258,
+        "sha256": "fc185cb111a70e9dfd8457c6e1da4f9366dee729e072282995dcd7045a5a3c52",
+        "url": "https://physionet.org/files/mimic-iv-ed-demo/2.2/ed/edstays.csv.gz",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_ed_demo\\LICENSE.txt",
+        "bytes": 25815,
+        "sha256": "bcdfcd4f31c790e30fb645dc36414907172405897adff329ad379eed85d12017",
+        "url": "https://physionet.org/files/mimic-iv-ed-demo/2.2/LICENSE.txt",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_ed_demo\\SHA256SUMS.txt",
+        "bytes": 577,
+        "sha256": "0622cbe82d3fd9def18d1b910bb1082b92c025bb5c2ec60e1c6042154274cb81",
+        "url": "https://physionet.org/files/mimic-iv-ed-demo/2.2/SHA256SUMS.txt",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_ed_demo\\complete_demo.zip",
+        "bytes": 97782,
+        "sha256": "698e1b20ad337ff35b889569ad7ffe6b0d1557d8d3d28d67ee22d6fd3e948417",
+        "url": "https://physionet.org/content/mimic-iv-ed-demo/get-zip/2.2/",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "status": "downloaded",
+    "seconds": 3.1
+  },
+  {
+    "id": "mimic_iv_demo",
+    "name": "mimic-iv-demo 公开演示版",
+    "kind": "structured_ehr",
+    "lang": "en",
+    "url": "https://physionet.org/content/mimic-iv-demo/2.2/",
+    "direct": [
+      [
+        "https://physionet.org/files/mimic-iv-demo/2.2/hosp/admissions.csv.gz",
+        "hosp/admissions.csv.gz",
+        null
+      ],
+      [
+        "https://physionet.org/files/mimic-iv-demo/2.2/hosp/transfers.csv.gz",
+        "hosp/transfers.csv.gz",
+        null
+      ],
+      [
+        "https://physionet.org/files/mimic-iv-demo/2.2/hosp/patients.csv.gz",
+        "hosp/patients.csv.gz",
+        null
+      ],
+      [
+        "https://physionet.org/files/mimic-iv-demo/2.2/LICENSE.txt",
+        "LICENSE.txt",
+        null
+      ],
+      [
+        "https://physionet.org/files/mimic-iv-demo/2.2/SHA256SUMS.txt",
+        "SHA256SUMS.txt",
+        null
+      ],
+      [
+        "https://physionet.org/content/mimic-iv-demo/get-zip/2.2/",
+        "complete_demo.zip",
+        null
+      ]
+    ],
+    "license": "Open Data Commons Open Database License v1.0",
+    "coverage": "公开演示版完整压缩包；转诊相关表另存便于处理",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T20:04:41+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_iv_demo\\hosp\\admissions.csv.gz",
+        "bytes": 11072,
+        "sha256": "910b9f160ffdf1e08ea673585393f347c773ccc87d66875c627584a903ae8493",
+        "url": "https://physionet.org/files/mimic-iv-demo/2.2/hosp/admissions.csv.gz",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_iv_demo\\hosp\\transfers.csv.gz",
+        "bytes": 23480,
+        "sha256": "41151539886d12d57159b65ffe4d7df5a7ef8ceb7cd113ea9a56fbfbfd78a87c",
+        "url": "https://physionet.org/files/mimic-iv-demo/2.2/hosp/transfers.csv.gz",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_iv_demo\\hosp\\patients.csv.gz",
+        "bytes": 1083,
+        "sha256": "59dcc6cd8450ddf03ad32cc7d76e41caa4c9633541715987f590c74835cf6fae",
+        "url": "https://physionet.org/files/mimic-iv-demo/2.2/hosp/patients.csv.gz",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_iv_demo\\LICENSE.txt",
+        "bytes": 25815,
+        "sha256": "bcdfcd4f31c790e30fb645dc36414907172405897adff329ad379eed85d12017",
+        "url": "https://physionet.org/files/mimic-iv-demo/2.2/LICENSE.txt",
+        "cached": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_iv_demo\\SHA256SUMS.txt",
+        "bytes": 2966,
+        "sha256": "19dfd55fac45035ba8e9f4c7e59180ee5184e877504f098e517a434d2646366a",
+        "url": "https://physionet.org/files/mimic-iv-demo/2.2/SHA256SUMS.txt",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mimic_iv_demo\\complete_demo.zip",
+        "bytes": 16189661,
+        "sha256": "97301a03820e8f41af211cf3462ddc19aefe75bbed05f11753859affaafeb8ec",
+        "url": "https://physionet.org/content/mimic-iv-demo/get-zip/2.2/",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "status": "downloaded",
+    "seconds": 67.0
+  },
+  {
+    "id": "mtsamples",
+    "name": "MTSamples 医学转录示例",
+    "kind": "transcription_example",
+    "lang": "en",
+    "direct": [
+      [
+        "https://www.kaggle.com/api/v1/datasets/download/tboyle10/medicaltranscriptions",
+        "medicaltranscriptions.zip",
+        null
+      ]
+    ],
+    "url": "https://www.kaggle.com/datasets/tboyle10/medicaltranscriptions",
+    "license": "以提供方声明与原站条款为准",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:41:58+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\mtsamples\\medicaltranscriptions.zip",
+        "bytes": 5083317,
+        "sha256": "7b6ad5f8a2991361e0be336906173938f489b7586217b7cf51176e74fa4eb1a1",
+        "url": "https://www.kaggle.com/api/v1/datasets/download/tboyle10/medicaltranscriptions",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "status": "downloaded",
+    "seconds": 6.9
+  },
+  {
+    "id": "pmc_patients",
+    "name": "PMC-Patients 公开病例报告",
+    "kind": "published_case",
+    "lang": "en",
+    "local": [
+      [
+        "D:\\Code\\dc\\RuralDoc-main\\data\\raw\\public_case_pilot\\pmc\\PMC-Patients.csv",
+        "PMC-Patients.csv"
+      ],
+      [
+        "D:\\Code\\dc\\RuralDoc-main\\data\\raw\\public_case_pilot\\pmc\\LICENSE.txt",
+        "LICENSE.txt"
+      ],
+      [
+        "D:\\Code\\dc\\RuralDoc-main\\data\\raw\\public_case_pilot\\pmc\\README.upstream.md",
+        "README.upstream.md"
+      ]
+    ],
+    "url": "https://huggingface.co/datasets/zhengyun21/PMC-Patients",
+    "license": "CC-BY-NC-SA-4.0；各原论文条款同时保留",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:07+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\pmc_patients\\PMC-Patients.csv",
+        "bytes": 544883095,
+        "sha256": "97f41501c8fb05e1c5e0ec35b6509d0f354cca86777ae8db9ff2f204ce2eef20",
+        "url": "https://huggingface.co/datasets/zhengyun21/PMC-Patients/resolve/28d8836518f86d4f1e6358ea8ec09977023e5766/PMC-Patients.csv?download=true",
+        "reused_local": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\pmc_patients\\LICENSE.txt",
+        "bytes": 20849,
+        "sha256": "1349a4b6148492b44f629e64eed676612e234fe9a839e4f3b277c1482c8849f1",
+        "url": "https://raw.githubusercontent.com/zhao-zy15/PMC-Patients/master/LICENSE",
+        "reused_local": true
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\pmc_patients\\README.upstream.md",
+        "bytes": 6123,
+        "sha256": "be906dae57438e6129e33fb5cffc76706491d09f8d92b80edaac60ba67ae9a7c",
+        "url": "https://raw.githubusercontent.com/zhao-zy15/PMC-Patients/master/datasets/README.md",
+        "reused_local": true
+      }
+    ],
+    "errors": [],
+    "status": "downloaded",
+    "seconds": 1.8,
+    "metadata_revision": "28d8836518f86d4f1e6358ea8ec09977023e5766",
+    "metadata_note": "原始数据先前下载，本次查询的元数据版本不冒充原文件修订号。"
+  },
+  {
+    "id": "webmedqa",
+    "name": "webMedQA 中文医疗问答",
+    "kind": "consultation",
+    "lang": "zh",
+    "github": "hejunqing/webMedQA",
+    "branch": "master",
+    "license": "以归档条款为准；未确认统一数据许可",
+    "access": "anonymous_direct_download",
+    "downloaded_at": "2026-11-19T19:37:08+0800",
+    "files": [
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\webmedqa\\repository.zip",
+        "bytes": 15047280,
+        "sha256": "c7d1033f27d30c339efddca02073dd85e3acfa60d65aa9373b0095bbcc8387e6",
+        "url": "https://codeload.github.com/hejunqing/webMedQA/zip/refs/heads/master",
+        "cached": false
+      },
+      {
+        "path": "E:\\RuralDocData\\referral_dataset\\raw\\webmedqa\\train.zip",
+        "bytes": 59919275,
+        "sha256": "601a21b9769356f04ae43b88eec7e4f77ea9d2fa75204c046171b18426846892",
+        "url": "https://media.githubusercontent.com/media/hejunqing/webMedQA/master/train.zip",
+        "cached": false
+      }
+    ],
+    "errors": [],
+    "url": "https://github.com/hejunqing/webMedQA",
+    "status": "downloaded",
+    "seconds": 6.3
+  }
+]

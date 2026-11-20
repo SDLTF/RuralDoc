@@ -1,0 +1,6 @@
+requests==2.34.2
+ijson==3.6.0
+pyarrow==26.0.1
+gdown==6.5.2
+ctranslate2==4.9.0
+sentencepiece==0.2.3

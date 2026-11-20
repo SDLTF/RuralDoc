@@ -1,0 +1,16 @@
+{
+  "version": "0.3.0",
+  "file": "E:\\RuralDocData\\referral_dataset\\release\\RuralDoc_referral_zh_v0.3.0.zip",
+  "bytes": 221517419,
+  "sha256": "42c3d2d271f394bb5c867fbd668bdb384a0671066a59b167c76e851b1826bed2",
+  "zip_crc_check": "passed",
+  "release_checksums_verified": true,
+  "counts": {
+    "一般转诊": 44443,
+    "转院": 56862,
+    "搁置": 30141,
+    "剔除": 5381
+  },
+  "active_records": 101305,
+  "decision_artifact_sha256": "0113b7acaeb86fd12af028af694e7fb767f10fcce11134276add167c7aef9320"
+}

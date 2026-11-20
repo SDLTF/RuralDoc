@@ -84,6 +84,8 @@ python scripts/build_embeddings.py
 
 ## 数据来源
 
+项目已冻结公开来源转诊证据集 **dataset-v0.3.0**：主集 101,305 条，包含转院 56,862 条、一般转诊 44,443 条。数据包、用户复核记录和父版本放在 [私有数据 Release](https://github.com/SDLTF/RuralDoc/releases/tag/dataset-v0.3.0)，处理代码与说明见 [转诊数据集文档](docs/referral-dataset/README.md)。这批数据尚未用于模型训练，拟合设计和样本质量检查另见文档。
+
 | 数据 | 用途与说明 |
 | --- | --- |
 | OpenStreetMap | 林芝院区位置与道路快照；来源、下载时间和许可位于 `data/referral/real/` |

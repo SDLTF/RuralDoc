@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "records_checked": 136827,
+  "held_original_json_unchanged": 30141,
+  "submitted_decisions_applied": 6902,
+  "original_fields_preserved": true,
+  "event_status_and_source_kind_preserved": true,
+  "parent_hash_unchanged": true,
+  "source_input_copy_hash_verified": true,
+  "sqlite_integrity": "ok",
+  "partitions_disjoint_and_complete": true,
+  "file_counts": {
+    "referral_zh_all.jsonl.gz": 136827,
+    "referral_active_zh.jsonl.gz": 101305,
+    "hospital_transfer_zh.jsonl.gz": 56862,
+    "general_referral_zh.jsonl.gz": 44443,
+    "excluded_by_user_review_zh.jsonl.gz": 5381,
+    "held_out_destination_unverified_zh.jsonl.gz": 30141,
+    "reviewed_retained_zh.jsonl.gz": 1521
+  },
+  "scope": "工程一致性与用户意见应用校验，不是临床准确率评测"
+}

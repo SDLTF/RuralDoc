@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "file": "E:\\RuralDocData\\referral_dataset\\release\\RuralDoc_referral_zh_v0.2.0.zip",
+  "bytes": 177479311,
+  "sha256": "ab122577c20e77343a0c7ffd11ff40d174f9858e46cdc538708c6f08459c11bf",
+  "zip_crc_check": "passed",
+  "release_checksums_verified": true,
+  "counts": {
+    "一般转诊": 44442,
+    "转院": 55342,
+    "按要求搁置": 30141,
+    "需复核转介语义": 6902
+  },
+  "classified_records": 99784
+}
