@@ -46,7 +46,7 @@ class ReferralMiningTests(unittest.TestCase):
     def test_generated_icliniq_answers_excluded(self):
         old=m.BASE
         try:
-            with tempfile.TemporaryDirectory(dir='E:/RuralDocData/referral_dataset') as td:
+            with tempfile.TemporaryDirectory() as td:
                 m.BASE=Path(td);p=m.BASE/'raw/icliniq';p.mkdir(parents=True)
                 (p/'icliniq.json').write_text(json.dumps([{'input':'pain','answer_icliniq':'observed answer','answer_chatgpt':'generated answer','answer_chatdoctor':'generated answer'}]),encoding='utf-8')
                 r=list(m.iter_records({'id':'icliniq'}))[0]
