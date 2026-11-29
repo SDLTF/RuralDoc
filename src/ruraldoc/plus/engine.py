@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from pathlib import Path
@@ -18,6 +18,7 @@ import urllib.error
 import uuid
 
 from .data import ROOT, LABELS, RESOURCES, HOSPITALS, SCENARIOS, knowledge
+from ruraldoc.runtime import desktop, clinic
 
 DB_PATH = Path(os.environ.get("RURALDOC_PLUS_DB", str(ROOT / "var/medragplus.db")))
 MODEL_SLOTS = threading.Semaphore(2)
@@ -63,6 +64,9 @@ def digest(value):
 
 
 def settings():
+    if desktop():
+        from ruraldoc.desktop_store import model_settings
+        return model_settings()
     values = {}
     env = ROOT / ".env"
     if env.exists():
@@ -162,11 +166,18 @@ def seed(con):
                 synthetic=True,
             ),
         )
+    if clinic():
+        for item in rows(con, "resource"):
+            item.update(status="unknown", quantity=0, verified_at=None, expires_at=now(), synthetic=False)
+            put(con, "resource", item)
+        for item in rows(con, "hospital"):
+            item.update(intake="unknown", road="unknown", transport="unknown", expires_at=now())
+            put(con, "hospital", item)
 
 
 def initialize():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(DB_PATH) as con:
+    with closing(sqlite3.connect(DB_PATH)) as con:
         con.execute("PRAGMA journal_mode=WAL")
         con.executescript(
             """CREATE TABLE IF NOT EXISTS entities(kind TEXT NOT NULL,id TEXT NOT NULL,data TEXT NOT NULL,updated TEXT NOT NULL,PRIMARY KEY(kind,id));
@@ -286,6 +297,8 @@ def retrieve(patient, experiences, external_evidence=()):
                 "source_label": "本项目转诊经验",
             }
         )
+    if clinic():
+        corpus = [item for item in corpus if not item.get("synthetic", True)]
     positive = [o for o in routing["observations"] if o["status"] == "present"]
     query = set(tokenise(description + " " + " ".join(o["label"] for o in positive)))
     by_channel = {name: [] for name in ["kg", "local_cases", "huaxi_cases"]}

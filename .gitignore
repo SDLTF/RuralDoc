@@ -28,6 +28,9 @@ var/
 .pytest_cache/
 .ruff_cache/
 .coverage
+node_modules/
+desktop/.cache/
+.venv-desktop/
 htmlcov/
 /releases/
 

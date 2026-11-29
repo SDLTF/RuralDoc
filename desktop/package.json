@@ -1,0 +1,74 @@
+{
+  "name": "ruraldoc-desktop",
+  "version": "0.6.0",
+  "description": "RuralDoc 基层接诊工作台 Windows 诊所试用版",
+  "main": "main.cjs",
+  "author": "RuralDoc",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "pack": "electron-builder --win --x64 --dir",
+    "dist": "electron-builder --win nsis zip --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "leaflet": "1.9.4"
+  },
+  "build": {
+    "appId": "org.ruraldoc.workbench",
+    "productName": "RuralDoc",
+    "copyright": "RuralDoc",
+    "asar": true,
+    "directories": {
+      "output": "../releases/windows/0.6.0",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "security.cjs",
+      "loading.html",
+      "assets/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../build/desktop-backend/RuralDocService",
+        "to": "backend"
+      },
+      {
+        "from": "../docs/windows",
+        "to": "guide"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "RuralDoc-${version}-Windows-${arch}.${ext}",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "artifactName": "RuralDoc-${version}-Windows-${arch}-Setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RuralDoc 基层接诊",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": false,
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "language": "2052"
+    }
+  }
+}

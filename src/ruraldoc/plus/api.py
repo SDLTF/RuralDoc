@@ -15,6 +15,7 @@ from .dialogue_rules import FLAG_IDS, policy as dialogue_policy
 from .data import LABELS, RESOURCES, SCENARIOS
 from .specialty_packs import public_registry, PACK_VERSION
 from ruraldoc import geography
+from ruraldoc.runtime import clinic
 
 
 def local_request(request: Request):
@@ -200,9 +201,9 @@ def bootstrap():
             "dialogue_policy": dialogue_policy(),
             "specialty_packs": public_registry(),
             "pack_version": PACK_VERSION,
-            "scenarios": SCENARIOS,
+            "scenarios": [] if clinic() else SCENARIOS,
             "resources": e.rows(con, "resource"),
-            "hospitals": e.rows(con, "hospital"),
+            "hospitals": [] if clinic() else e.rows(con, "hospital"),
             "experiences": e.rows(con, "experience"),
             "external_evidence": e.rows(con, "external_evidence"),
             "encounters": e.rows(con, "encounter"),
@@ -262,7 +263,7 @@ def create_patient(body: PatientInput, idempotency_key: str = Header(...)):
             patient_id=body.patient_id or e.uid("pat"),
             revision=1,
             created_at=e.now(),
-            synthetic=True,
+            synthetic=not clinic(),
         )
         e.put(con, "encounter", patient)
         c.profile_for(con, patient)
@@ -276,7 +277,7 @@ def create_patient(body: PatientInput, idempotency_key: str = Header(...)):
             patient["id"],
             "patient",
             "建立患者档案",
-            patient["name_alias"] + " · 模拟病例",
+            patient["name_alias"] + (" · 诊所记录" if clinic() else " · 模拟病例"),
         )
         return patient
 

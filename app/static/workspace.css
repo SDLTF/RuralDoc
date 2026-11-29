@@ -200,3 +200,5 @@ body.workspace-app{margin:0;color:var(--ink);background:var(--canvas);font:16px/
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
 
 .patient-head-status .care-badge.attention{background:#fff0ea;color:#a7332b}.assistant-next .risk-detail{padding:12px 0;border-top:1px solid #efd9d1;color:#91392f;font-size:13px}
+
+.clinic-profile [data-detail='examples'] { display: none; }

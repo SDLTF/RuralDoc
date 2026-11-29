@@ -4,7 +4,7 @@ from pathlib import Path
 import csv
 from .specialty_packs import CARDS, PACKS, SERVICE_NAMES, reference_cards
 
-ROOT = Path(__file__).resolve().parents[3]
+from ruraldoc.runtime import ROOT
 LABELS = {
     "D008": "湿疹",
     "D011": "接触性皮炎",
@@ -281,9 +281,15 @@ CASE_EVIDENCE = [
 
 def knowledge():
     from ruraldoc.config import KG_EDGES_CSV
-    from ruraldoc.kg.kg_reasoner import KGReasoner
-
-    graph = KGReasoner(KG_EDGES_CSV)
+    # Only the outgoing facts are needed here; keep the desktop free of pandas.
+    relations = {"has_category", "has_subcategory", "includes_disease", "has_symptom",
+                 "has_visual_feature", "key_diagnostic_difference", "similar_to", "requires_referral_if"}
+    facts = {}
+    with KG_EDGES_CSV.open(encoding="utf-8-sig") as handle:
+        for edge in csv.DictReader(handle):
+            if edge.get("relation", "").strip() in relations and edge.get("target", "").strip():
+                facts.setdefault(edge["source"].strip().casefold(), []).append(
+                    {"relation": edge["relation"].strip(), "target": edge["target"].strip()})
     rows = []
     disease_names = {}
     with (ROOT / "data/processed/knowledge/diseases.csv").open(
@@ -308,7 +314,7 @@ def knowledge():
                     "judgment": row.get("distinguishing_features", "")[:650],
                     "management": row.get("treatment_summary", "")[:400],
                     "preconditions": row.get("referral_warning", "")[:350],
-                    "graph_facts": graph.get_facts(row["disease_name"]),
+                    "graph_facts": facts.get(row["disease_name"].strip().casefold(), []),
                     "source_url": row.get("source_url", ""),
                     "synthetic": False,
                 }

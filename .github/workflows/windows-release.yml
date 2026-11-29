@@ -1,0 +1,41 @@
+name: Build Windows trial release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Test the shared workbench and desktop boundaries
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements-demo.txt
+          python -m pytest -q
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node --test tests/*.test.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build unsigned NSIS installer and portable ZIP
+        shell: pwsh
+        run: ./desktop/build.ps1
+      - name: Exercise the frozen service with isolated synthetic data
+        shell: pwsh
+        run: python desktop/smoke_service.py build/desktop-backend/RuralDocService/RuralDocService.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RuralDoc-Windows-trial
+          path: |
+            releases/windows/*/*.exe
+            releases/windows/*/*.zip
+            releases/windows/*/SHA256SUMS.txt
+            releases/windows/*/*.html
+            releases/windows/*/THIRD-PARTY-NOTICES.txt

@@ -14,7 +14,8 @@ import json
 import math
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parents[2] / "data/referral/real"
+from ruraldoc.runtime import ROOT
+DATA = ROOT / "data/referral/real"
 BOUNDS = [29.60, 94.30, 29.72, 94.43]  # south, west, north, east; WGS84
 ROAD_TYPES = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified",
               "residential", "living_street", "service", "motorway_link", "trunk_link",

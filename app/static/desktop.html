@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设置工作台 · RuralDoc</title><link rel="stylesheet" href="/static/desktop.css"><script defer src="/static/desktop-setup.js"></script></head>
+<body><main class="setup"><aside class="welcome"><a class="wordmark" href="/workbench"><span>+</span> RuralDoc</a><div><p class="eyebrow">基层接诊工作台 · WINDOWS</p><h1>把一次接诊，<br>完整地照顾好。</h1><p class="intro">从问诊记录到医生复核，再到转诊与随访。让每一步都有着落。</p><ol><li>先在练习空间走完流程</li><li>填写诊所自己的模型密钥</li><li>切换到独立的诊所空间</li></ol></div><p class="small">v0.6.0 · 医生／诊所试用版<br>适用于单台电脑、当前 Windows 账户</p></aside>
+<section class="settings"><header><p class="eyebrow" id="profileLabel">欢迎使用</p><h2>准备你的工作台</h2><p class="muted">练习记录和诊所记录分开保存，之后可以随时切换。</p></header>
+<form id="setupForm"><label>诊所名称<input id="clinicName" maxlength="60" required placeholder="例如：河谷诊所" autocomplete="organization"></label>
+<section class="setting-section"><div class="section-title"><h3>接诊助手</h3><span id="keyStatus" class="pill">尚未设置</span></div><p class="muted">练习空间使用本地回放。诊所空间使用你配置的模型服务，费用由该服务账户承担。</p>
+<label>模型 API Key<input id="apiKey" type="password" maxlength="512" autocomplete="off" placeholder="填写密钥；已保存时留空表示保留"></label>
+<div class="inline-actions"><button type="button" class="text" id="toggleKey">显示密钥</button><label class="check compact"><input id="clearKey" type="checkbox">删除已保存密钥</label></div>
+<details><summary>模型服务设置</summary><label>HTTPS 服务地址<input id="baseUrl" type="url" required value="https://api.deepseek.com"></label><label>模型名称<input id="model" required maxlength="100" value="deepseek-flash"></label><p class="muted small">当前 Agent 按 DeepSeek 非思考接口设计。其他兼容服务需要单独验证；密钥只发送到你指定的地址。</p></details>
+<label class="check"><input id="cloudConsent" type="checkbox"><span>允许接诊助手将必要的问诊内容发送给上述模型服务。我会按诊所的数据使用要求处理患者信息。</span></label></section>
+<section class="setting-section"><h3>开始前，请确认</h3><label class="check"><input id="acknowledged" type="checkbox" required><span>我了解这是医生试用版本。候选病情与处置建议需要医生复核；医院接收和转运需要人工联系确认。当前地图仅覆盖已收录的林芝城区。</span></label><p class="muted small">密钥由当前 Windows 账户保护。病历和导出的备份保存在本机，请为这台电脑设置登录保护并妥善保管备份。</p></section>
+<div class="actions"><button class="primary" type="submit" id="save">保存设置</button><button class="secondary" type="button" id="testModel">测试已保存的连接</button></div></form>
+<p id="notice" class="notice" role="status" aria-live="polite"></p>
+<div class="spaces"><button class="space" id="practice"><strong>进入练习空间 →</strong><span>使用合成病例，无需密钥</span></button><button class="space" id="clinic"><strong>进入诊所空间 →</strong><span>独立病历库，使用自己的模型服务</span></button></div>
+<section class="setting-section"><h3>数据与帮助</h3><div class="utility"><button id="backup">导出当前空间备份</button><button id="restore">从备份恢复</button><button id="guide">使用指南</button><button id="folder">打开数据文件夹</button><button id="updates">查看版本页面</button><a href="/workbench">返回工作台</a></div><p class="muted small">启动时每天自动备份一次，保留最近 14 份日备份。恢复前额外保留安全备份。卸载应用保留本机数据。</p></section>
+</section></main></body></html>

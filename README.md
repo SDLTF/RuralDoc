@@ -2,7 +2,17 @@
 
 RuralDoc 面向基层接诊场景，把患者信息、问诊记录、医学证据、诊所资源、真实医院和道路放到同一条工作流程中，帮助医生核实信息、比较去向并记录处置过程。
 
-当前工作区版本为 **v0.5.0 Agent 重构开发版**。在 2026-11-24 确认的持续照护设计上，完成共享患者状态与行动依赖、缺口驱动问诊、独立复核与跨次照护三轮改造。前端已调整为“并排接诊”：患者队列、当前病历和接诊助手同时可见；事实、任务与照护计划支持页内编辑，旧步骤链接继续兼容。
+当前工作区版本为 **v0.6.0 Windows 诊所试用版**。在持续照护 Agent 与并排接诊工作区上，新增独立 Windows 安装程序、首次设置、诊所自备模型密钥、练习／诊所空间隔离、备份恢复和升级保留数据。患者队列、当前病历与接诊助手同时可见；事实、任务与照护计划支持页内编辑。
+
+Windows 客户使用 `RuralDoc-0.6.0-Windows-x64-Setup.exe` 安装，或完整解压便携 ZIP 后运行 `RuralDoc.exe`。无需安装 Python 或 Node.js。完整说明见 [Windows 使用指南](docs/windows/使用指南.html)。首版面向医生与诊所验证工作流程，未经临床有效性验证；安装包尚未配置 Authenticode 签名证书。
+
+### Windows 构建与验收
+
+开发机需 Windows x64、Python 3.13、Node.js 24。执行 `./desktop/build.ps1`，生成安装包、便携 ZIP、使用指南与 SHA-256 清单，位于 `releases/windows/0.6.0/`。Python 与 Node 依赖分别锁定在 `requirements-desktop-lock.txt` 和 `desktop/package-lock.json`。GitHub Actions 的 `Build Windows trial release` 支持手动构建并保存制品，不自动公开发布。
+
+冻结服务验收：`.venv/Scripts/python.exe desktop/smoke_service.py build/desktop-backend/RuralDocService/RuralDocService.exe`。该检查以临时合成数据验证认证、离线研判、密钥保护、空间隔离、备份恢复与重启，不使用开发目录的 `.env` 或现有病历库。
+
+桌面使用 Electron 沙箱窗口和 PyInstaller 冻结的轻量 FastAPI 服务，随机本机端口加进程级令牌；密钥由 Windows 当前用户 DPAPI 保护。病历数据库未做应用层加密。桌面数据默认在 `%LOCALAPPDATA%/RuralDoc`，与开发版 `var/medragplus.db` 分开。Android 后续可复用前端与业务 API，但 Python 服务的部署、移动端凭据存储和离线同步需要独立设计。
 
 ## 当前可以做什么
 

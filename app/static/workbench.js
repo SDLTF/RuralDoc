@@ -99,6 +99,7 @@ function toast(message, error = false) {
 
 async function refreshData() {
   state.data = await api("/bootstrap");
+  await desktopBootstrap();
   restoreServerDrafts();
   $("#patientCount").textContent = state.data.encounters.length;
   $("#mobilePatientPicker").innerHTML =
@@ -341,7 +342,9 @@ function renderDetail() {
     settings: ["工作台设置", () => `<div class="field"><label class="label" for="mode">研判模式</label><select id="mode" ${busy() || dialogueLocked() ? "disabled" : ""}><option value="live" ${state.mode === "live" ? "selected" : ""}>DeepSeek 真实调用</option><option value="fixture" ${state.mode === "fixture" ? "selected" : ""}>本地检索回放</option></select><p class="hint">${state.data.model_configured ? h(state.data.model) + " · 非思考模式" : "真实模型尚未配置"}</p></div>${careButton("trial","记录本次医生试用","","text-button")}${careButton("trials","查看医生试用记录","","text-button")}<details><summary>问诊覆盖范围</summary><div class="coverage-grid">${(state.data.specialty_packs || []).map((item) => `<div><strong>${h(item.name)}</strong><p class="hint">${h(item.complaints.join("、"))}</p></div>`).join("")}</div></details><hr><p class="hint">本机数据库保存病历与状态。重置会清空演示记录。</p><button class="button secondary" id="resetDemo">重置演示数据</button>`],
     about: ["数据与使用范围", () => `<p>地图使用林芝城区真实医院位置与 OpenStreetMap 道路快照，可计算已收录道路的路径。</p><p>患者、诊所库存及接收回执为演示记录；医院当次接收、实时路况和车辆调度需另外确认。</p><p>候选病情与处置方案供医生复核，当前系统未经临床验证。经验库本轮暂不纳入主工作流。</p><p class="hint">版本：v0.5.0 开发版 · 2026-11-29</p>`],
   };
-  const entry = contents[state.detail] || contents.summary;
+  const entry = state.data.desktop && ["settings", "about"].includes(state.detail)
+    ? ["RuralDoc 设置与使用范围", () => renderDesktopSettings(state.detail === "about")]
+    : contents[state.detail] || contents.summary;
   $("#detailTitle").textContent = entry[0];
   $("#detailContent").innerHTML = entry[1]();
 }
