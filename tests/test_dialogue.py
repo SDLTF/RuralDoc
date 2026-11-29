@@ -17,6 +17,9 @@ from ruraldoc.plus.data import SCENARIOS
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(e, "DB_PATH", tmp_path / "dialogue.db")
+    from ruraldoc.plus import consultation
+    # This suite isolates extraction/lifecycle; planner protocol has its own tests.
+    monkeypatch.setattr(consultation, "plan_turn", lambda session, patient, retrieval: consultation.rule_plan(session, retrieval))
     with TestClient(app) as value:
         yield value
 

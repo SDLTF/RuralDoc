@@ -23,13 +23,10 @@ jobs:
         run: python -m pip install -r requirements-demo.txt
       - name: 验证接口与业务行为
         run: python -m pytest -q
-      - name: 检查工作台脚本
-        run: node --check app/static/workbench.js
-      - name: 检查真实地图脚本
-        run: node --check app/static/real-geography.js
-      - name: 检查动态问诊脚本
-        run: node --check app/static/dialogue.js
-      - name: 检查分步导航与草稿恢复
-        run: node --test tests/workflow.test.cjs tests/input-assist.test.cjs
-      - name: 检查快捷输入脚本
-        run: node --check app/static/input-assist.js
+      - name: 检查前端脚本语法
+        run: |
+          for script in app/static/*.js; do
+            node --check "$script"
+          done
+      - name: 验证工作区、问诊与持续照护交互
+        run: node --test tests/*.test.cjs

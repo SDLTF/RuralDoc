@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import engine as e
 from . import dialogue as d
+from . import care as c
 from .dialogue_rules import FLAG_IDS, policy as dialogue_policy
 from .data import LABELS, RESOURCES, SCENARIOS
 from .specialty_packs import public_registry, PACK_VERSION
@@ -30,6 +31,7 @@ class StrictBody(BaseModel):
 
 
 class PatientInput(StrictBody):
+    patient_id: str | None = Field(default=None, max_length=100)
     name_alias: str = Field(min_length=1, max_length=40)
     age: int = Field(strict=True, ge=0, le=120)
     sex: Literal["男", "女", "未知"] = "未知"
@@ -52,7 +54,9 @@ class PatientInput(StrictBody):
 
     @model_validator(mode="after")
     def valid_needs(self):
-        if self.origin_coord is not None and not geography.valid_coord(self.origin_coord):
+        if self.origin_coord is not None and not geography.valid_coord(
+            self.origin_coord
+        ):
             raise ValueError("起点须为有效的 WGS84 纬度、经度")
         if self.referral_mode == "real" and self.origin_coord is None:
             raise ValueError("真实道路模式需要选择接诊起点")
@@ -202,6 +206,7 @@ def bootstrap():
             "experiences": e.rows(con, "experience"),
             "external_evidence": e.rows(con, "external_evidence"),
             "encounters": e.rows(con, "encounter"),
+            "care": c.bootstrap(con),
             "diseases": LABELS,
             "clinic": {
                 "name": "河谷基层诊所",
@@ -235,7 +240,10 @@ def geography_roads():
 def geography_preview(body: GeographyInput):
     if not geography.catalog()["available"]:
         raise e.WorkflowError("真实路网资料未就绪。", "GEOGRAPHY_UNAVAILABLE", 503)
-    return {"origin_coord": body.origin_coord, "hospitals": geography.candidates(body.origin_coord, body.needs)}
+    return {
+        "origin_coord": body.origin_coord,
+        "hospitals": geography.candidates(body.origin_coord, body.needs),
+    }
 
 
 @router.get("/encounters/{identifier}")
@@ -247,14 +255,17 @@ def encounter_view(identifier: str):
 def create_patient(body: PatientInput, idempotency_key: str = Header(...)):
     def action(con):
         patient = body.model_dump(exclude={"expected_revision"})
+        if body.patient_id:
+            e.get(con, "patient_profile", body.patient_id)
         patient.update(
             id=e.uid("enc"),
-            patient_id=e.uid("pat"),
+            patient_id=body.patient_id or e.uid("pat"),
             revision=1,
             created_at=e.now(),
             synthetic=True,
         )
         e.put(con, "encounter", patient)
+        c.profile_for(con, patient)
         e.put(
             con,
             "revision",
@@ -291,14 +302,21 @@ def revise_patient(
             patient[key] != getattr(body, key) for key in ("text", "age", "sex")
         ):
             patient["dialogue_guard"]["status"] = "needs_review"
-        patient.update(body.model_dump(exclude={"expected_revision"}))
-        patient.pop("clinical_state", None)
+        if body.patient_id and body.patient_id != patient["patient_id"]:
+            raise e.WorkflowError("本次接诊不能更换患者档案。", "PATIENT_MISMATCH")
+        text_changed = patient["text"] != body.text
+        patient.update(body.model_dump(exclude={"expected_revision", "patient_id"}))
+        if text_changed:
+            patient.pop("clinical_state", None)
+            patient.pop("facts", None)
         if body.age >= 18 and body.pregnancy_status in {
             "not_pregnant",
             "not_applicable",
         }:
             patient.pop("population_guard", None)
         patient["revision"] += 1
+        if patient.get("clinical_state"):
+            patient["clinical_state"]["revision"] = patient["revision"]
         e.put(con, "encounter", patient)
         e.put(
             con,
@@ -350,6 +368,7 @@ def start_run(
             "trace": [],
             "created_at": e.now(),
             "plan_id": None,
+            "cache_key": c.cache_key(con, patient, body.mode),
         }
         if body.reuse_rag:
             for plan in sorted(
@@ -357,7 +376,7 @@ def start_run(
             ):
                 if (
                     plan["encounter_id"] == patient["id"]
-                    and plan["revision"] == patient["revision"]
+                    and plan.get("cache_key") == run["cache_key"]
                     and plan["rag"]["mode"] == body.mode
                 ):
                     run["cached_rag"] = plan["rag"]
@@ -546,6 +565,7 @@ def approve(identifier: str, body: ApproveInput, idempotency_key: str = Header(.
     def action(con):
         plan = e.get(con, "plan", identifier)
         e.check_plan(con, plan)
+        c.check_actions(plan)
         if plan["version"] != body.expected_version or plan["status"] != "draft":
             raise e.WorkflowError("方案状态已改变，请刷新。", "VERSION_CONFLICT")
         if plan["disposition"] in {"needs_information", "emergency"}:
@@ -732,9 +752,18 @@ def referral_event(
 def local_execution(body: LocalInput, idempotency_key: str = Header(...)):
     def action(con):
         plan = e.get(con, "plan", body.plan_id)
+        if any(t.get("plan_id") == plan["id"] for t in e.rows(con, "care_task")):
+            raise e.WorkflowError(
+                "此方案已采用分项任务，请在任务中记录进度，避免重复执行。",
+                "USE_ACTION_TASKS",
+            )
         e.check_plan(con, plan)
         if plan["status"] != "approved" or plan["disposition"] != "local":
             raise e.WorkflowError("请先确认本地处置方案。", "PLAN_NOT_APPROVED")
+        c.check_actions(plan)
+        if any(p["encounter_id"] == plan["encounter_id"] and p.get("executed_at")
+               and p["id"] != plan["id"] for p in e.rows(con, "plan")):
+            raise e.WorkflowError("本次接诊已有整体执行记录，请用分项任务明确安排新增或重复行动。", "REPEAT_CONFIRMATION_REQUIRED")
         if plan.get("executed_at"):
             raise e.WorkflowError("该方案已经记录处置。", "ALREADY_EXECUTED")
         for need in plan["local"]:
@@ -747,6 +776,8 @@ def local_execution(body: LocalInput, idempotency_key: str = Header(...)):
         plan["executed_at"] = e.now()
         plan["outcome_note"] = body.note
         e.put(con, "plan", plan)
+        from .agent_state import materialize_executions
+        materialize_executions(con, plan["encounter_id"])
         e.audit(
             con,
             plan["encounter_id"],

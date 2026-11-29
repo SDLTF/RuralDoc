@@ -21,6 +21,7 @@ function writeInputDraft(key, value) {
   if (!key) return;
   try { sessionStorage.setItem(key, JSON.stringify({at: Date.now(), value})); }
   catch { /* 会话存储不可用时仍允许当前页继续填写。 */ }
+  if (typeof queueCareDraft === "function") queueCareDraft(key, {at: Date.now(), value});
 }
 
 function replyDraft() {

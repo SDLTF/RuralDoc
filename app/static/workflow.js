@@ -10,6 +10,7 @@ function currentPage() {
 }
 
 function resumePage(view) {
+  if (view.care?.mode === "manual" || view.care?.status === "completed") return "tasks";
   if (view.patient?.dialogue_guard?.status === "red_flag" && view.plan?.disposition !== "emergency") return "interview";
   if (view.referrals?.length) return "referral";
   if (view.plan || ["queued", "running", "failed"].includes(view.run?.state)) return "plan";
@@ -18,17 +19,18 @@ function resumePage(view) {
 }
 
 function canVisit(page) {
-  if (["home", "records", "resources"].includes(page)) return true;
+  if (["home", "records", "resources", "profiles", "followups"].includes(page)) return true;
+  if (["workspace", "facts", "tasks", "careplan", "profile"].includes(page)) return !!state.view;
   if (page === "intake") return !!state.draft;
   if (page === "interview") return !!state.view;
   if (page === "review") return !!state.view?.dialogue && state.view.dialogue.status !== "active";
   if (page === "plan") return !!state.view && (!!state.view.plan || !!state.view.run || state.view.dialogue?.status === "reviewed" || state.view.patient.dialogue_guard?.status === "red_flag");
-  if (page === "referral") return !!state.view?.plan || !!state.view?.referrals?.length;
+  if (page === "referral") return !!state.view;
   return false;
 }
 
 function routeUrl(page) {
-  return "#/" + page + (FLOW_STEPS.some(([id]) => id === page) && state.view ? "?case=" + encodeURIComponent(state.view.patient.id) : "");
+  return "#/" + page + ((FLOW_STEPS.some(([id]) => id === page) || ["workspace","facts","tasks","careplan","profile"].includes(page)) && state.view ? "?case=" + encodeURIComponent(state.view.patient.id) : "");
 }
 
 function intakeKey(id = null) { return "ruraldocDraft:" + (id || "new"); }
@@ -45,6 +47,7 @@ function rememberDraft() {
   const id = state.view?.patient.id || null;
   try { sessionStorage.setItem(intakeKey(id), JSON.stringify({id, revision: state.view?.patient.revision, draft: state.draft})); }
   catch { /* 会话存储不可用时保留当前页输入。 */ }
+  if (typeof queueCareDraft === "function") queueCareDraft(intakeKey(id), {id, revision: state.view?.patient.revision, draft: state.draft});
 }
 
 function restoreDraft(id = null, revision) {
@@ -66,6 +69,8 @@ function resumeIntake() {
 
 function navigate(page, replace = false) {
   if (!canVisit(page)) { toast("请先完成前面的接诊步骤。", true); return; }
+  if (typeof workspaceCaptureForm === "function") workspaceCaptureForm();
+  state.loadGeneration=(state.loadGeneration || 0)+1;
   rememberDraft();
   closeDetail();
   $("#historyDialog").close();
@@ -94,6 +99,8 @@ async function restoreRoute() {
 }
 
 function newIntake(show = true) {
+  if (typeof workspaceCaptureForm === "function") workspaceCaptureForm();
+  state.loadGeneration=(state.loadGeneration || 0)+1;
   rememberDraft();
   clearTimeout(state.dialoguePoll);
   state.view = null;
@@ -132,8 +139,8 @@ function renderReviewScreen() {
   if (session.status === "red_flag") return `<div class="notice critical">已发现危险信号，请先由现场医护评估。</div><button class="button danger-button" data-action="run">生成急救协调记录</button>`;
   if (session.legacy_policy || session.base_revision !== state.view.patient.revision) return `<div class="notice">病历或规则已更新，请基于当前资料重新问诊。</div><button class="button primary" data-route="interview">返回问诊</button>`;
   if (session.stop_reason === "scope_mismatch") return `<div class="notice">主诉尚待核实，请医生检查接诊记录后重新问诊。</div><button class="button primary" data-route="intake">返回接诊记录</button>`;
-  if (session.status === "reviewed") return `<section class="task-card"><span class="status-label">记录已确认</span><h2>可以生成处置建议了</h2><p>系统将结合病历、医学资料和诊所资源整理建议，供医生确认。</p><button class="text-button" data-detail="summary">查看已确认的记录</button><div class="task-actions"><button class="button primary" data-action="run" ${busy() ? "disabled" : ""}>生成处置建议 →</button></div></section>`;
-  return `<section class="task-card"><form id="reviewForm">${dialogueReviewFields()}<div class="task-actions"><button type="button" class="text-button" data-detail="conversation">查看原始问答</button><button type="button" class="button primary" data-action="review-and-run">确认记录并生成建议 →</button></div></form></section>`;
+  if (session.status === "reviewed") return `<section class="task-card"><span class="status-label">记录已确认</span><h2>可以生成处置建议了</h2><p>系统将结合病历、医学资料和诊所资源整理建议，供医生确认。</p><button class="text-button" data-detail="summary">查看已确认的记录</button><div class="task-actions"><button class="button primary" data-action="run" ${busy() ? "disabled" : ""}>生成处置建议</button></div></section>`;
+  return `<section class="task-card"><form id="reviewForm">${dialogueReviewFields()}<div class="task-actions"><button type="button" class="text-button" data-detail="conversation">查看原始问答</button><button type="button" class="button primary" data-action="review-and-run">确认记录并生成建议</button></div></form></section>`;
 }
 
 function renderDisposition() {
@@ -153,6 +160,7 @@ function renderDisposition() {
   else if (plan.disposition === "local" && plan.status === "approved" && !plan.executed_at) action = `<button class="button primary" data-action="local" ${disabled ? "disabled" : ""}>记录本地处置</button>`;
   else if (plan.executed_at || ref?.status === "completed") action = '<button class="button primary" data-route="home">完成并返回首页</button>';
   else action = '<button class="button primary" data-route="intake">补充患者信息</button>';
+  if (plan.actions && plan.disposition === "local" && !stale) action = '<button class="button primary" data-route="tasks">进入任务执行 →</button>';
   const missing = plan.rag?.missing_information || [];
   return `<section class="task-card disposition-card"><span class="status-label ${critical ? "risk-critical" : ""}">${plan.executed_at ? "本次处置已记录" : plan.status === "approved" ? "医生已确认" : "请医生确认"}</span><h2>${h(plan.headline)}</h2>${["refer", "emergency"].includes(plan.disposition) ? `<p class="transport-note">转运要求：${h({medical_transport:"医疗转运",ordinary:"普通交通",unknown:"待医生确认"}[plan.transport] || "待医生确认")}</p>` : ""}${stale ? '<p class="notice">病历或资源已变化，原建议需要重新核实。</p>' : ""}<p>${h(state.view.run?.mode === "fixture" ? "请结合现场评估确认处置与转运安排。" : plan.rag?.summary || "请结合现场评估确认处置与转运安排。")}</p>${plan.local?.length ? `<div class="availability-list">${plan.local.map(item => `<div><span>${h(item.name)}</span><span>${h(statusText[item.status])}</span></div>`).join("")}</div>` : ""}${missing.length ? `<div class="notice"><strong>仍需核实</strong><ul>${missing.map(x => `<li>${h(x)}</li>`).join("")}</ul></div>` : ""}<div class="supporting-links"><button class="text-button" data-detail="assessment">查看候选病情与依据</button><button class="text-button" data-detail="timeline">查看处理记录</button></div><div class="task-actions"><button class="text-button" data-route="review">返回复核</button>${action}</div></section>`;
 }
@@ -164,6 +172,7 @@ function currentReferral() {
 
 function renderReferralActions() {
   const plan = state.view?.plan;
+  if (state.view?.patient.referral_mode === "real") return `<section class="care-contract"><h2>转诊协调进展</h2><p class="hint">联系医院后记录接收条件、有效时间和转运核实结果。</p>${careButton("referral-new","建立真实院区协调任务","","button primary")}<div class="care-spaced">${state.view.care.tasks.filter(t=>t.kind==="referral").map(t=>careTaskRow(t)).join("")}</div></section>`;
   if (!plan) return "";
   const ref = currentReferral();
   if (ref) return renderReferral(ref);

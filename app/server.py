@@ -25,6 +25,7 @@ from ruraldoc.config import DISEASES_CSV, IMAGES_DIR  # noqa: E402
 from ruraldoc.pipeline import RuralDocPipeline  # noqa: E402
 from ruraldoc.referral import catalog as referral_catalog, recommend  # noqa: E402
 from ruraldoc.plus.api import router as plus_router  # noqa: E402
+from ruraldoc.plus.care_api import router as care_router  # noqa: E402
 from ruraldoc.plus.engine import WorkflowError, initialize as initialize_plus  # noqa: E402
 
 @asynccontextmanager
@@ -35,6 +36,7 @@ async def lifespan(app):
 
 app = FastAPI(title="RuralDoc", lifespan=lifespan)
 app.include_router(plus_router)
+app.include_router(care_router)
 
 
 @app.exception_handler(WorkflowError)

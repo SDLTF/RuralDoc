@@ -3,7 +3,7 @@
 import re
 from .interview_language import CHEST_PAIN
 
-RULE_VERSION = "multispecialty-dialogue-2026-11-v2"
+RULE_VERSION = "multispecialty-dialogue-2026-11-v3"
 MAX_ROUNDS = 8
 MAX_NO_PROGRESS = 2
 MAX_ASKS_PER_FIELD = 2
@@ -110,6 +110,9 @@ SCREEN_QUESTION = "先核实下方与当前主诉相关的危险信号。请逐�
 EMERGENCY_MESSAGE = "已停止常规问诊：发现需立即评估的危险信号。请立即联系现场医护或当地急救服务，不要等待模型继续回答。系统仅记录风险与交接，不自动拨号或安排真实转运。"
 
 STOP_RULES = [
+    {"id": "decision_ready", "label": "当前决策资料可供复核", "action": "列出剩余未知项并交医生确认。"},
+    {"id": "objective_required", "label": "需要客观信息或历史记录", "action": "停止重复追问，记录获取方式并交医生安排。"},
+    {"id": "fact_conflict", "label": "患者事实存在冲突", "action": "保留原记录及新回答，交医生核实。"},
     {
         "id": "scope_mismatch",
         "label": "缺少已覆盖主诉或检索证据",

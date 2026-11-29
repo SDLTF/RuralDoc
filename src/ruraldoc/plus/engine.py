@@ -220,6 +220,9 @@ def initialize():
         from .dialogue import recover_interrupted
 
         recover_interrupted(con)
+        from .care import migrate
+
+        migrate(con)
 
 
 def mutation(operation, key, payload, action):
@@ -257,13 +260,9 @@ def tokenise(text):
 
 def retrieve(patient, experiences, external_evidence=()):
     from .clinical_routing import route
+    from .care import description as fact_description
 
-    clinical_state = patient.get("clinical_state") or {}
-    description = (
-        clinical_state.get("text", patient["text"])
-        if clinical_state.get("revision") == patient.get("revision")
-        else patient["text"]
-    )
+    description = fact_description(patient)
     routing = route(description)
     corpus = knowledge() + list(external_evidence)
     for item in experiences:
@@ -485,14 +484,91 @@ def validate_model_output(raw, retrieval):
                 detail="summary 必须是非空字符串。",
             )
         )
+    actions = result.get("actions", [])
+    service_ids = {r["id"] for r in RESOURCES if r["kind"] != "medicine"}
+    if not isinstance(actions, list) or len(actions) > 8:
+        issues.append(
+            dict(
+                code="ACTION_STRUCTURE",
+                path="actions",
+                detail="actions 必须是最多 8 项的数组。",
+            )
+        )
+        actions = []
+    for index, action in enumerate(actions):
+        if (
+            not isinstance(action, dict)
+            or not isinstance(action.get("resource_id"), str)
+            or action.get("resource_id") not in service_ids
+            or not isinstance(action.get("reason"), str)
+            or not action["reason"].strip()
+            or not isinstance(action.get("conditions"), list)
+            or not action["conditions"]
+            or any(
+                not isinstance(v, str) or not v.strip() for v in action["conditions"]
+            )
+            or not isinstance(action.get("evidence_ids"), list)
+            or not action["evidence_ids"]
+            or any(
+                not isinstance(ref, str) or ref not in evidence_map
+                for ref in action["evidence_ids"]
+            )
+        ):
+            issues.append(
+                dict(
+                    code="ACTION_STRUCTURE",
+                    path=f"actions[{index}]",
+                    detail="行动必须引用本次证据、有效检查编码、适用条件和理由。",
+                )
+            )
+    decision_gaps = result.get("decision_gaps", [])
+    all_resources = {r["id"] for r in RESOURCES}
+    seen_gaps = set()
+    if not isinstance(decision_gaps, list) or len(decision_gaps) > 8:
+        issues.append(dict(code="GAP_STRUCTURE", path="decision_gaps", detail="缺口映射必须是最多8项的数组。"))
+        decision_gaps = []
+    for gap in decision_gaps:
+        if (not isinstance(gap, dict) or type(gap.get("index")) is not int
+                or not isinstance(missing, list) or not 0 <= gap["index"] < min(8, len(missing))
+                or gap["index"] in seen_gaps
+                or not isinstance(gap.get("resource_ids"), list)
+                or any(not isinstance(x, str) or x not in all_resources for x in gap["resource_ids"])
+                or gap.get("acquisition") not in {"patient", "record", "measurement", "clinician_review"}):
+            issues.append(dict(code="GAP_STRUCTURE", path="decision_gaps", detail="缺口须关联未知项序号、有效资源与获取方式。"))
+        else:
+            seen_gaps.add(gap["index"])
+    action_dependencies = result.get("action_dependencies", [])
+    known_fact_ids = set(retrieval.get("fact_ids", []))
+    mapped = set()
+    if not isinstance(action_dependencies, list) or len(action_dependencies) > len(RESOURCES):
+        issues.append(dict(code="DEPENDENCY_STRUCTURE", path="action_dependencies", detail="行动依赖须为资源与事实ID映射。"))
+        action_dependencies = []
+    for item in action_dependencies:
+        if (not isinstance(item, dict) or not isinstance(item.get("resource_id"), str)
+                or item["resource_id"] not in all_resources or item["resource_id"] in mapped
+                or not isinstance(item.get("fact_ids"), list) or not item["fact_ids"]
+                or any(not isinstance(x, str) or x not in known_fact_ids for x in item["fact_ids"])):
+            issues.append(dict(code="DEPENDENCY_STRUCTURE", path="action_dependencies", detail="行动依赖不能引用不存在的事实或重复映射。"))
+        else:
+            mapped.add(item["resource_id"])
     if issues:
         raise ModelValidationError(issues)
     return dict(
-        candidates=output, missing_information=missing[:8], summary=summary[:700]
+        candidates=output,
+        missing_information=missing[:8],
+        summary=summary[:700],
+        actions=actions,
+        decision_gaps=decision_gaps,
+        action_dependencies=action_dependencies,
     )
 
 
 def generate(patient, retrieval, mode, on_repair=None):
+    from .care import description as fact_description
+    from .care import initial_facts
+
+    retrieval = dict(retrieval, fact_ids=[f["id"] for f in initial_facts(patient)])
+
     allowed = retrieval["allowed_codes"]
     fallback = [
         {
@@ -535,7 +611,11 @@ candidate_evidence 给出每个病种可引用的证据 ID。每项 evidence_ids
 不得把历史病例的检查结果当成当前患者的事实。不得编造医院、库存或接收情况。不得输出药物剂量或完整处方。
 必须依据当前主诉、明确否认的症状及跨科证据，不得沿用已经纠正的旧主诉。检索相关不等于确诊。严重疾病需注明待排和需要的现场检查。
 不要给出确诊概率。输出简短临床解释，不输出思考过程。
-JSON结构为 {"candidates":[{"code":"D010","reason":"与患者表现的对应和待核实点","evidence_ids":["证据ID"]}],"missing_information":["尚需核实事项"],"summary":"一句话概括鉴别方向"}。"""
+患者事实中的未知、冲突和待核实资料不能当作已确认事实，医生修订的当前记录优先于旧记录。
+actions 仅提出需要医生核实的检查与服务候选，resource_id 从 available_actions 中选择。每项给出 reason、conditions（适用条件字符串数组）、evidence_ids。不要生成处方、用药或剂量；没有依据时返回空数组。
+可增加decision_gaps，把missing_information每项关联到受影响行动：index为未知项从0开始的序号，resource_ids从dependency_resources中选，acquisition为patient/record/measurement/clinician_review。无法限定影响时resource_ids为空，按全部行动阻断处理。
+可增加action_dependencies，每项resource_id及非空fact_ids，明确行动依赖的患者事实ID；无法可靠限定依赖时省略此映射，系统按全部事实变化重新核实。
+JSON结构为 {"candidates":[{"code":"D010","reason":"与患者表现的对应和待核实点","evidence_ids":["证据ID"]}],"missing_information":["尚需核实事项"],"summary":"一句话概括鉴别方向","actions":[]}。"""
     payload = {
         "model": config["DEEPSEEK_MODEL"],
         "thinking": {"type": "disabled"},
@@ -551,11 +631,16 @@ JSON结构为 {"candidates":[{"code":"D010","reason":"与患者表现的对应�
                         "patient": {
                             "age": patient["age"],
                             "sex": patient["sex"],
-                            "description": (patient.get("clinical_state") or {}).get(
-                                "text", patient["text"]
-                            ),
+                            "description": fact_description(patient),
                         },
                         "allowed_codes": {code: LABELS[code] for code in allowed},
+                        "available_actions": {
+                            r["id"]: r["name"]
+                            for r in RESOURCES
+                            if r["kind"] != "medicine"
+                        },
+                        "dependency_resources": {r["id"]: r["name"] for r in RESOURCES},
+                        "facts": initial_facts(patient),
                         "candidate_evidence": {
                             code: [
                                 item["id"]
@@ -678,9 +763,12 @@ def fresh(item):
 
 
 def snapshot(con, patient=None):
+    from .care import resource_fingerprint
+
     resources = sorted(rows(con, "resource"), key=lambda item: item["id"])
     if patient and patient.get("referral_mode") == "real":
         from ruraldoc import geography
+
         if not geography.catalog()["available"]:
             raise WorkflowError("真实路网资料未就绪。", "GEOGRAPHY_UNAVAILABLE", 503)
         hospitals = geography.candidates(patient.get("origin_coord"), patient["needs"])
@@ -689,7 +777,11 @@ def snapshot(con, patient=None):
     return (
         resources,
         hospitals,
-        digest({"resources": resources, "hospitals": hospitals}),
+        (
+            resource_fingerprint(patient, resources, hospitals)
+            if patient
+            else digest({"resources": resources, "hospitals": hospitals})
+        ),
     )
 
 
@@ -721,7 +813,13 @@ def decide(patient, resources, hospitals, excluded=()):
             excluded_here = hospital["id"] in excluded
             if excluded_here:
                 reasons.append("本次已拒收或取消联系")
-            ranked.append(dict(hospital, reasons=reasons, status="excluded" if excluded_here else "pending"))
+            ranked.append(
+                dict(
+                    hospital,
+                    reasons=reasons,
+                    status="excluded" if excluded_here else "pending",
+                )
+            )
             continue
         reasons = []
         hard = False
@@ -768,11 +866,23 @@ def decide(patient, resources, hospitals, excluded=()):
             )
         )
     order = {"ready": 0, "pending": 1, "excluded": 2}
-    ranked.sort(key=lambda item: (
-        order[item["status"]], item.get("route", {}).get("status", "found") != "found",
-        -item.get("documented_match_count", 0),
-        item["total_minutes"] if item["total_minutes"] is not None else item.get("distance_km") if item.get("distance_km") is not None else math.inf,
-        item["id"]))
+    ranked.sort(
+        key=lambda item: (
+            order[item["status"]],
+            item.get("route", {}).get("status", "found") != "found",
+            -item.get("documented_match_count", 0),
+            (
+                item["total_minutes"]
+                if item["total_minutes"] is not None
+                else (
+                    item.get("distance_km")
+                    if item.get("distance_km") is not None
+                    else math.inf
+                )
+            ),
+            item["id"],
+        )
+    )
     target = None
     if patient["urgency"] == "emergency":
         disposition = "emergency"
@@ -821,6 +931,8 @@ def update_run(identifier, step, title):
 
 
 def run_job(identifier):
+    from .care import contract
+
     try:
         with db(True) as con:
             claim = get(con, "run", identifier, False)
@@ -916,14 +1028,42 @@ def run_job(identifier):
                         [deadline()]
                         + [
                             item["expires_at"]
-                            for item in resources + hospitals
+                            for item in resources
+                            + (hospitals if plan["disposition"] != "local" else [])
+                            if item in hospitals or item["id"] in patient["needs"]
                             if fresh(item)
                         ]
                     ),
                     fingerprint=fingerprint,
                     rag=rag,
                     patient_snapshot=patient,
+                    cache_key=run.get("cache_key"),
+                    medical_mode=run["mode"],
                 )
+                plan.update(contract(patient, rag, plan))
+                from .agent_state import environment_key
+                plan["environment_key"] = environment_key(con, run["mode"])
+                care_plans = [p for p in rows(con, "care_plan") if p["patient_id"] == patient["patient_id"]]
+                plan["care_context_key"] = digest(care_plans)
+            # Never hold the SQLite writer lock while waiting for a model reviewer.
+            from .agent_review import review as independent_review
+            update_run(identifier, "review", "独立核对事实、行动条件与照护目标")
+            plan["agent_review"] = independent_review(patient, plan, care_plans)
+            with db(True) as con:
+                current_run = get(con, "run", identifier, False)
+                current_patient = get(con, "encounter", patient["id"], False)
+                if not current_run or not current_patient or current_run["state"] != "running":
+                    return
+                from .care import cache_key
+                _, _, current_fingerprint = snapshot(con, current_patient)
+                current_care = [p for p in rows(con, "care_plan") if p["patient_id"] == patient["patient_id"]]
+                if (current_patient["revision"] != patient["revision"] or current_fingerprint != fingerprint
+                        or digest(current_care) != plan["care_context_key"]
+                        or plan["valid_until"] <= now()
+                        or (rag["mode"] != "emergency" and cache_key(con, current_patient, run["mode"]) != plan["cache_key"])):
+                    current_run.update(state="superseded", error="复核期间患者、依据或资源已变化，请重新研判。")
+                    put(con, "run", current_run)
+                    return
                 put(con, "plan", plan)
                 current_run.pop("cached_rag", None)
                 current_run.update(
@@ -967,12 +1107,27 @@ def check_plan(con, plan):
     workflow_gate(con, patient)
     if patient["revision"] != plan["revision"]:
         raise WorkflowError("患者已有新版本，请重新研判。", "STALE_PATIENT")
+    from .agent_state import care_context_key
+    if plan.get("care_context_key") and plan["care_context_key"] != care_context_key(con, patient["patient_id"]):
+        raise WorkflowError("长期照护目标已变化，请重新核对建议。", "STALE_CARE_CONTEXT")
+    from .care import cache_key
+
+    if (
+        plan.get("cache_key")
+        and plan.get("medical_mode")
+        and plan["rag"]["mode"] != "emergency"
+    ):
+        if plan["cache_key"] != cache_key(con, patient, plan["medical_mode"]):
+            raise WorkflowError(
+                "医学证据、规则或模型配置已变化，请重新研判。", "STALE_MEDICAL_CONTEXT"
+            )
     _, _, fingerprint = snapshot(con, patient)
     if fingerprint != plan["fingerprint"] or plan["valid_until"] <= now():
         raise WorkflowError("资源或交通信息已变化，请重新规划后确认。", "STALE_PLAN")
 
 
 def view(identifier):
+    from .care import encounter_data, question_gaps
     from .dialogue import latest
     from .clinical_routing import (
         fields_for,
@@ -989,7 +1144,11 @@ def view(identifier):
             key=lambda item: item["created_at"],
             reverse=True,
         )
-        runs = [item for item in rows(con, "run") if item["encounter_id"] == identifier]
+        runs = sorted(
+            [item for item in rows(con, "run") if item["encounter_id"] == identifier],
+            key=lambda item: item["created_at"],
+            reverse=True,
+        )
         referrals = [
             item for item in rows(con, "referral") if item["encounter_id"] == identifier
         ]
@@ -1016,6 +1175,7 @@ def view(identifier):
                 "suggested_needs", suggested_services(session["routing"])
             )
             session["legacy_policy"] = session.get("rule_version") != RULE_VERSION
+            session["decision_gaps"] = question_gaps(session)
         return {
             "patient": patient,
             "plan": plan,
@@ -1023,4 +1183,5 @@ def view(identifier):
             "referrals": referrals,
             "timeline": events,
             "dialogue": session,
+            "care": encounter_data(con, patient),
         }

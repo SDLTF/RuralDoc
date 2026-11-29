@@ -1,0 +1,202 @@
+/* Workspace layout owns the shell; existing CSS supplies map and form components. */
+:root{--ink:#202e35;--muted:#64727a;--line:#e1e7e8;--paper:#fff;--canvas:#f4f6f7;--green:#24695e;--green-soft:#eaf3ef;--amber:#835719;--red:#a7332b}
+body.workspace-app{margin:0;color:var(--ink);background:var(--canvas);font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+.workspace-app *{box-sizing:border-box}
+.workspace-app [hidden]{display:none!important}
+.workspace-app h1,.workspace-app h2,.workspace-app h3,.workspace-app p{margin:0}
+.workspace-app h1{font-size:25px;line-height:1.4;font-weight:650;letter-spacing:-.5px}
+.workspace-app h2{font-size:18px;line-height:1.5;font-weight:650}
+.workspace-app h3{font-size:16px;line-height:1.6}
+.workspace-app button,.workspace-app input,.workspace-app textarea,.workspace-app select{font:inherit}
+.workspace-app button{cursor:pointer;touch-action:manipulation}
+.workspace-app button:disabled{cursor:not-allowed;opacity:.55}
+.workspace-app button:focus-visible,.workspace-app a:focus-visible,.workspace-app summary:focus-visible,.workspace-app input:focus-visible,.workspace-app select:focus-visible,.workspace-app textarea:focus-visible{outline:3px solid #7db9ad;outline-offset:3px}
+.workspace-app [tabindex="-1"]:focus{outline:none}
+.workspace-app input,.workspace-app select,.workspace-app textarea{border:1px solid #cbd5d8;border-radius:6px;background:white;color:var(--ink);padding:10px 12px;line-height:1.55;min-width:0;width:100%}
+.workspace-app select{padding-right:36px}
+.workspace-app input[type=checkbox],.workspace-app input[type=radio]{width:18px;height:18px;accent-color:var(--green);padding:0;flex-shrink:0}
+.workspace-app textarea{min-height:108px;resize:vertical}
+.workspace-app input:disabled,.workspace-app textarea:disabled,.workspace-app select:disabled{background:#f1f4f5}
+.workspace-app .label{font-size:14px;color:#46565f;font-weight:500;margin-bottom:7px}
+.workspace-app .field{margin-bottom:18px}
+.workspace-app .hint,.workspace-app small{font-size:13px;line-height:1.65;color:var(--muted)}
+.workspace-app .text-button{font-size:14px;line-height:1.5;min-height:36px;padding:6px 0;border:0;background:transparent;color:var(--green);text-align:left}
+.workspace-app .text-button:hover{text-decoration:underline;text-underline-offset:4px}
+.workspace-app .button{border-radius:6px;font-size:14px;font-weight:550;min-height:42px;padding:10px 16px;box-shadow:none;white-space:normal;text-align:center}
+.workspace-app .primary{background:var(--green);border:1px solid var(--green);color:#fff}
+.workspace-app .primary:hover{background:#19564c}
+.workspace-app .secondary{border:1px solid #ccd8d6;background:white;color:var(--green)}
+.workspace-app .app-header{height:64px;min-height:64px;display:flex;gap:32px;padding:0 28px;border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:30}
+.workspace-app .quiet-brand{display:flex;align-items:center;gap:9px;color:#224d43;font-weight:650;font-size:20px;letter-spacing:-.5px}
+.workspace-app .quiet-brand>span:not(.brand-mark){color:var(--muted);font-size:13px;font-weight:400;letter-spacing:0;margin-left:8px}
+.workspace-app .brand-mark{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--green);color:white;font-size:23px;line-height:1;margin:0}
+.workspace-app .app-header-actions{height:100%;gap:26px}
+.workspace-app .app-header-actions .text-button{height:100%;font-size:14px;color:#59686f;border-bottom:3px solid transparent;padding:3px 2px 0;border-radius:0}
+.workspace-app .app-header-actions [aria-current=page]{color:var(--green);border-bottom-color:var(--green);font-weight:650;text-decoration:none}
+.workspace-app .shell{display:grid;grid-template-columns:224px minmax(0,1fr);margin:0;max-width:none;min-height:calc(100vh - 64px)}
+.workspace-queue{background:#eef2f2;border-right:1px solid var(--line);padding:24px 14px;position:sticky;top:64px;height:calc(100vh - 64px);overflow:auto;display:flex;flex-direction:column;gap:14px}
+.queue-heading{display:flex;justify-content:space-between;padding:0 8px;font-size:14px}
+.queue-heading>span{font-size:12px;background:#e0e6e6;border-radius:4px;padding:0 6px;color:#596c70}
+.workspace-app .queue-new{width:100%}
+.workspace-app #queueSearch{background:#fafcfc;font-size:13px;padding:9px 10px;min-height:38px}
+.queue-patient{display:block;position:relative;width:100%;text-align:left;border:1px solid transparent;border-radius:7px;background:none;padding:12px 10px;margin-bottom:5px;color:var(--ink)}
+.queue-patient:hover{background:#e5ecea}
+.queue-patient.selected{background:white;border-color:#c7dcd4;box-shadow:0 2px 5px #263d3305}
+.queue-patient.selected:before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--green)}
+.queue-person{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.queue-person strong{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.queue-person small{white-space:nowrap;font-size:12px}
+.queue-status,.queue-patient time{font-size:12px;color:var(--muted);display:inline-block;margin-top:7px}
+.queue-patient time{float:right}
+.queue-bottom{border-top:1px solid #d7e0df;margin-top:auto;padding:16px 8px 0;display:flex;flex-direction:column;gap:5px}
+.queue-bottom .text-button{font-size:13px}
+.queue-empty{font-size:13px;color:var(--muted);padding:20px 8px}
+.workspace-content{min-width:0}
+.workspace-app main{padding:26px 30px;max-width:1600px;margin:0 auto;min-height:calc(100vh - 260px)}
+.workspace-app .patient-context{display:block;padding:22px 30px 0;background:white;border-bottom:1px solid var(--line)}
+.workspace-patient-head{display:flex;align-items:center;gap:14px;max-width:1540px;margin:0 auto}
+.patient-avatar{height:46px;width:46px;display:grid;place-items:center;border:1px solid #d8e6df;background:#edf4f0;color:#40695a;font-size:21px;border-radius:12px;flex-shrink:0}
+.workspace-patient-head h1{font-size:23px}
+.workspace-patient-head p{font-size:13px;color:var(--muted);margin-top:2px}
+.workspace-patient-head p span{margin-left:20px}
+.patient-head-status{margin-left:auto;display:flex;align-items:center;gap:16px}
+.workspace-app .care-badge{border-radius:4px;font-size:12px;font-weight:500;background:#edf3f0;color:#3c6555;padding:3px 8px;line-height:1.6}
+.workspace-app .care-badge.attention{background:#fff2df;color:var(--amber)}
+.workspace-tabs{display:flex;align-items:center;gap:26px;margin:18px auto 0;max-width:1540px}
+.workspace-tabs>button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 0 12px;background:none;font-size:14px;color:#64737a;min-height:44px}
+.workspace-tabs>button[aria-current=page]{border-bottom-color:var(--green);color:var(--green);font-weight:650}
+.workspace-tabs>button span{padding:1px 5px;background:#eef3f1;border-radius:4px;font-size:11px;margin-left:3px}
+.workspace-tabs>.text-button{margin-left:auto;font-size:13px}
+.workspace-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.workspace-record{min-width:0}
+.record-sheet{background:white;border:1px solid var(--line);border-radius:8px;padding:24px 26px;margin-bottom:20px;min-width:0}
+.record-sheet>.section-line{padding-bottom:15px;border-bottom:1px solid var(--line);margin:0 0 20px;gap:12px}
+.workspace-app .section-line{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.workspace-app .section-line select{width:auto;max-width:180px;font-size:14px}
+.chief-complaint{padding:0 0 20px}
+.record-label{font-size:14px;color:#64737b;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;min-height:28px}
+.chief-complaint>p{line-height:1.85;overflow-wrap:anywhere}
+.chief-complaint>small{display:block;margin-top:8px}
+.workspace-facts{margin:0}
+.workspace-fact{display:grid;grid-template-columns:105px minmax(0,1fr) auto;gap:16px;padding:18px 0;border-top:1px solid #edf0f1;align-items:start}
+.workspace-fact dt{font-size:14px;color:#62717a;line-height:1.8;padding-top:2px}
+.workspace-fact dd{margin:0;min-width:0}
+.workspace-fact dd>p{font-size:16px;line-height:1.8;overflow-wrap:anywhere}
+.workspace-fact dd>small{display:block;margin-top:7px;font-size:12px}
+.workspace-fact .text-button{font-size:13px;min-height:30px;white-space:nowrap}
+.fact-conflict{background:#fff9ef;padding-inline:10px}
+.record-links{display:flex;gap:20px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:5px}
+.record-links .text-button{font-size:13px}
+.workspace-app .preserve-lines{white-space:pre-wrap;overflow-wrap:anywhere}
+.empty-record,.workspace-app .quiet-empty{padding:24px 0;color:var(--muted);font-size:14px;line-height:1.8}
+.workspace-app .section-note{font-size:14px;color:#6f654d;margin:0 0 18px;line-height:1.8}
+.workspace-action{display:flex;gap:18px;align-items:start;justify-content:space-between;padding:18px 0;border-bottom:1px solid #edf0f1}
+.workspace-action:last-child{border-bottom:0;padding-bottom:0}
+.workspace-action strong{font-size:15px;font-weight:600}
+.workspace-action p{margin:7px 0;font-size:14px;line-height:1.8;color:#586970;overflow-wrap:anywhere}
+.workspace-action>.text-button,.workspace-action>.care-badge{flex-shrink:0;font-size:13px}
+.workspace-toolbar{display:flex;gap:22px;flex-wrap:wrap;margin:-8px 0 14px}
+.workspace-assistant{border:1px solid #dbe5e1;background:#fff;border-radius:8px;min-width:0;overflow:hidden;position:sticky;top:88px}
+.assistant-heading{display:flex;align-items:center;gap:9px;background:#f3f7f5;padding:15px 20px;border-bottom:1px solid #e3ebe7;font-size:14px}
+.assistant-symbol{color:var(--green);font-size:21px}
+.assistant-presence{margin-left:auto;color:#64766c;font-size:12px}
+.assistant-next{padding:23px 22px 24px}
+.assistant-kicker{display:block;font-size:12px;letter-spacing:1px;color:#64766f;margin-bottom:10px}
+.assistant-next h2{font-size:20px;line-height:1.65}
+.assistant-next p{font-size:14px;color:#61716e;line-height:1.9;margin:12px 0 20px}
+.assistant-next>.button{width:100%}
+.assistant-next.critical{background:#fff4f0}
+.assistant-next.critical h2,.assistant-next.critical .assistant-kicker{color:var(--red)}
+.assistant-next.critical .primary{background:var(--red);border-color:var(--red)}
+.assistant-context{border-top:1px solid #e7edeb;padding:16px 22px;display:flex;flex-direction:column;align-items:start;gap:8px}
+.assistant-context .text-button{font-size:13px;min-height:28px}
+.assistant-context p{font-size:14px;color:var(--muted)}
+.assistant-secondary{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #e7edeb;padding:12px 22px;flex-wrap:wrap}
+.assistant-secondary .text-button{font-size:12px;min-height:30px}
+.assistant-details{padding:14px 22px;border-top:1px solid var(--line);font-size:13px;color:#5e7169}
+.assistant-details summary{cursor:pointer}
+.assistant-details p{line-height:1.8;margin-top:10px}
+.workspace-app .task-card{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.workspace-assistant .interview-card{padding:22px}
+.workspace-assistant .interview-card h2{font-size:18px;line-height:1.85;margin-bottom:16px;white-space:pre-wrap}
+.workspace-assistant .task-actions{display:flex;flex-direction:column-reverse;align-items:stretch;gap:10px;padding-top:16px;margin-top:16px}
+.workspace-assistant .task-actions .text-button{font-size:12px;text-align:center}
+.workspace-assistant .interview-tools{display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);margin:0;padding:12px 22px}
+.workspace-assistant .interview-tools>div{display:flex;gap:12px;flex-wrap:wrap}
+.workspace-assistant .interview-tools .text-button{font-size:12px}
+.workspace-assistant .answer-chip{font-size:13px;min-height:36px;padding:7px 10px;border-radius:5px}
+.workspace-assistant .risk-screen{padding:0;margin:14px 0}
+.workspace-app .risk-choice-row{display:flex;flex-wrap:wrap;gap:10px;border:0;border-bottom:1px solid var(--line);padding:14px 0;min-width:0}
+.workspace-app .risk-choice-row legend{font-size:14px;line-height:1.75;float:none;width:100%;max-width:100%;padding:0}
+.workspace-app .risk-options{display:flex;width:100%;gap:6px;margin:0}
+.workspace-app .risk-option{flex:1;text-align:center;min-width:0}
+.workspace-app .risk-option span{padding:8px 4px;font-size:13px}
+.workspace-app .risk-option input{position:absolute;width:100%;height:100%;opacity:0;margin:0;inset:0}
+.workspace-app .check{font-size:14px;align-items:start;gap:9px;line-height:1.8}
+.workspace-app .check input{margin-top:4px}
+.workspace-app .task-actions{padding-top:20px;margin-top:22px}
+.workspace-app .notice{font-size:14px;line-height:1.85;padding:14px 16px;margin:16px 0;border-radius:6px}
+.workspace-app .decision-panel{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:20px 0;margin:0}
+.workspace-app .decision-gaps{grid-template-columns:1fr;gap:10px}
+.workspace-app .decision-panel p{font-size:14px}
+.workspace-app .review-summary{font-size:15px;line-height:1.9;background:#f5f7f7;border-radius:6px}
+.workspace-app .care-task{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:18px 0;margin:0;background:none}
+.workspace-app .care-task:last-child{border-bottom:0}
+.workspace-app .care-task h3{margin:8px 0;font-size:16px}
+.workspace-app .care-task .hint{margin:4px 0}
+.workspace-app .care-task.done{opacity:.8}
+.workspace-app .care-row-actions{justify-content:flex-start;gap:22px;margin-top:9px}
+.workspace-app .care-row-actions .text-button{font-size:13px}
+.workspace-app .task-review-note{border-radius:4px;padding:10px 12px;font-size:13px;margin-top:12px}
+.workspace-app .task-review-note p{font-size:13px;margin:5px 0}
+.workspace-editor{padding:24px 26px;margin-bottom:22px;background:#fff;border:1px solid #9bbeb2;border-top:3px solid var(--green);border-radius:7px;scroll-margin-top:85px;box-shadow:0 4px 18px #254c3610}
+.workspace-editor>.section-line{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px}
+.workspace-editor fieldset{padding:0;margin:0;border:0;min-width:0}
+.workspace-editor .hint{margin:0 0 18px}
+.editor-actions{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:18px;border-top:1px solid var(--line)}
+.editor-actions>span{font-size:12px;color:var(--muted)}
+.draft-status{font-size:12px;color:#6c7b7c;padding:0 2px}
+.home-heading{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:6px 0 28px}
+.home-heading .eyebrow{font-size:12px;letter-spacing:1px;color:#6d7d7b;margin-bottom:7px}
+.home-heading h1{font-size:28px}
+.home-heading p:last-child{font-size:14px;color:var(--muted);margin-top:8px}
+.home-columns{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:24px;align-items:start}
+.workspace-app .record-row{grid-template-columns:minmax(85px,1fr) auto auto;padding:16px 2px;gap:16px}
+.workspace-app .record-row>span:last-child{display:none}
+.workspace-app .record-row time{font-size:12px;white-space:nowrap}
+.workspace-app .record-person strong{font-size:15px;color:var(--ink);font-weight:600}
+.workspace-app .record-person small{font-size:12px}
+.workspace-app .record-status{font-size:12px}
+.workspace-app .care-screen,.workspace-app .records-screen{background:white;padding:26px;border:1px solid var(--line);border-radius:8px;max-width:none}
+.workspace-app .screen-heading{margin-bottom:22px}
+.workspace-app .screen-heading .eyebrow{display:none}
+.workspace-app .screen-heading>p{font-size:14px;color:var(--muted)}
+.workspace-app .app-footer{max-width:1600px;padding:0 30px 22px;margin:0 auto;font-size:12px;color:#72807f;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.workspace-app .app-footer .text-button{font-size:12px}
+.workspace-app .mobile-assistant,.workspace-app .mobile-queue{display:none}
+.workspace-app dialog{border:1px solid #d6e1dc;border-radius:10px;color:var(--ink);box-shadow:0 20px 70px #1e362b30;max-width:calc(100vw - 32px);padding:24px}
+.workspace-app .side-dialog{width:620px;max-height:calc(100vh - 48px);margin:24px 24px 24px auto}
+.workspace-app dialog::backdrop{background:#21332e50;backdrop-filter:blur(2px)}
+.workspace-app .dialog-head{padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:20px;gap:16px}
+.workspace-app .dialog-head button{width:36px;height:36px;flex-shrink:0;font-size:24px;border:0;background:#f0f4f2;border-radius:5px;color:#52665b}
+.workspace-app #detailContent>p{line-height:1.85;margin:14px 0}
+.workspace-app #hospitalMap{height:480px;min-height:360px}
+.workspace-app .quiet-map-layout{grid-template-columns:220px minmax(0,1fr);gap:20px}
+.workspace-map-view{grid-template-columns:minmax(0,1fr)}
+.workspace-map-view .workspace-assistant{position:static}
+.workspace-referral .map-heading{flex-wrap:wrap}
+.workspace-referral .map-heading h1{font-size:18px}
+.workspace-app .resource-screen{max-width:1100px;margin:0 auto}
+.workspace-app .resource-row>summary{font-size:15px;padding:18px 0}
+.workspace-app .resource-editor{padding-inline:0}
+.workspace-app #toast{border-radius:6px;font-size:14px;max-width:calc(100vw - 32px)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#workspaceActions,#workspaceAssistant{scroll-margin-top:86px}
+@media(min-width:1600px){.workspace-grid:not(.workspace-map-view){grid-template-columns:minmax(0,1fr) 370px}.workspace-app main{padding:30px 36px}.workspace-app .patient-context{padding-inline:36px}}
+@media(max-width:1250px){.workspace-app .shell{grid-template-columns:190px minmax(0,1fr)}.workspace-app main{padding:22px}.workspace-app .patient-context{padding-inline:22px}.workspace-grid{grid-template-columns:minmax(0,1fr) 300px;gap:18px}.record-sheet,.workspace-editor{padding:20px}.workspace-fact{grid-template-columns:85px minmax(0,1fr) auto;gap:10px}.workspace-app .quiet-brand>span:not(.brand-mark){display:none}.home-columns{grid-template-columns:minmax(0,1fr) minmax(260px,1fr)}}
+@media(max-width:1080px){.workspace-app .shell{grid-template-columns:minmax(0,1fr)}.workspace-queue{display:none}.workspace-app .mobile-queue{display:inline-block}.workspace-grid{grid-template-columns:minmax(0,1fr) 320px}.workspace-app .quiet-brand>span:not(.brand-mark){display:inline}.workspace-app .care-columns{grid-template-columns:1fr}}
+@media(max-width:760px){.workspace-app .app-header{padding:0 18px;height:60px;min-height:60px;gap:16px}.workspace-app .app-header-actions{gap:18px}.workspace-app .quiet-brand{font-size:18px;gap:7px}.workspace-app .quiet-brand>span:not(.brand-mark){display:none}.workspace-app .brand-mark{width:25px;height:25px}.workspace-app main{padding:18px 16px}.workspace-app .patient-context{padding:18px 16px 0}.workspace-grid,.home-columns{grid-template-columns:minmax(0,1fr);gap:18px}.workspace-assistant{position:static}.workspace-app .mobile-assistant{display:inline-block}.workspace-patient-head{gap:10px;align-items:start}.patient-head-status{gap:3px 10px;justify-content:flex-end;flex-wrap:wrap;max-width:160px}.patient-head-status .text-button{font-size:12px}.workspace-patient-head p span{display:block;margin:2px 0 0}.workspace-patient-head h1{font-size:21px}.patient-avatar{width:40px;height:40px;font-size:18px;border-radius:9px}.workspace-tabs{gap:22px;margin-top:12px}.workspace-tabs>.text-button{font-size:12px}.workspace-tabs>button{font-size:13px}.record-sheet,.workspace-editor{padding:20px}.workspace-fact{grid-template-columns:90px minmax(0,1fr) auto}.workspace-app .app-footer{padding:0 16px 18px}.workspace-app .quiet-map-layout{grid-template-columns:1fr}.workspace-app .hospital-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-app #hospitalMap{height:360px}.workspace-app .care-action{align-items:flex-start;flex-direction:column}.home-heading{align-items:start;margin-top:4px}.home-heading h1{font-size:25px}.home-heading>.button{flex-shrink:0}.workspace-app .side-dialog{margin:16px;max-height:calc(100vh - 32px);width:calc(100vw - 32px)}.workspace-app .identity-fields{gap:14px}.workspace-assistant .interview-card{padding:22px}.workspace-app .care-task-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.workspace-app .app-header{padding:0 12px;gap:12px}.workspace-app .app-header-actions{gap:14px;margin-left:auto}.workspace-app .app-header-actions .text-button{font-size:13px}.workspace-app .quiet-brand{font-size:16px}.workspace-app .brand-mark{display:none}.workspace-app main{padding:14px 12px}.workspace-app .patient-context{padding:16px 12px 0}.patient-avatar{display:none}.patient-head-status{max-width:140px}.workspace-tabs{gap:19px}.workspace-tabs>.text-button{margin-left:auto;font-size:11px}.workspace-tabs>button{white-space:nowrap;font-size:13px}.workspace-tabs>button span{display:none}.record-sheet,.workspace-editor{padding:18px 16px}.workspace-fact{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:16px 0}.workspace-fact dt{grid-column:1;font-size:13px}.workspace-fact dd{grid-column:1;grid-row:2}.workspace-fact>div{grid-column:2;grid-row:1/3}.workspace-fact dd>p{font-size:16px}.record-links{gap:8px 18px}.workspace-action{flex-wrap:wrap;gap:6px}.workspace-action>.text-button{margin-left:auto}.workspace-app .section-line{flex-wrap:wrap}.workspace-app .section-line h2{font-size:17px}.workspace-app .identity-fields{grid-template-columns:1fr 1fr;gap:0 14px}.identity-fields>.field:first-child{grid-column:1/-1}.editor-actions{flex-direction:column;align-items:stretch;gap:12px}.home-heading{flex-direction:column;gap:16px}.workspace-app .record-row{gap:10px;grid-template-columns:minmax(80px,1fr) auto}.workspace-app .record-row time{display:none}.workspace-app .task-actions{flex-wrap:wrap;gap:12px}.workspace-app .task-actions .primary{flex:1}.workspace-app dialog{padding:20px}.workspace-app .hospital-picker{grid-template-columns:1fr}.workspace-app .app-footer{gap:10px;font-size:11px}.workspace-app .app-footer .text-button{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
+
+.patient-head-status .care-badge.attention{background:#fff0ea;color:#a7332b}.assistant-next .risk-detail{padding:12px 0;border-top:1px solid #efd9d1;color:#91392f;font-size:13px}

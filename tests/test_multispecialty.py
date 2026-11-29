@@ -17,6 +17,8 @@ from ruraldoc.plus.interview_language import unknown_answer
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(e, "DB_PATH", tmp_path / "multi.db")
+    from ruraldoc.plus import consultation
+    monkeypatch.setattr(consultation, "plan_turn", lambda session, patient, retrieval: consultation.rule_plan(session, retrieval))
     with TestClient(app) as c:
         yield c
 

@@ -63,7 +63,7 @@ function renderInterviewInfo() {
 
 function renderDialogue() {
   const session = state.view?.dialogue;
-  if (!session) return '<section class="task-card"><h2>接诊记录已保存</h2><p>先核实危险信号，再逐项补充患者情况。</p><div class="task-actions"><button class="button primary" data-action="dialogue-start">开始问诊 →</button></div></section>';
+  if (!session) return '<section class="task-card"><h2>接诊记录已保存</h2><p>先核实危险信号，再逐项补充患者情况。</p><div class="task-actions"><button class="button primary" data-action="dialogue-start">开始问诊</button></div></section>';
   const stale = session.legacy_policy || session.base_revision !== state.view.patient.revision;
   const critical = session.status === "red_flag";
   const active = session.status === "active" && !stale;
@@ -73,7 +73,7 @@ function renderDialogue() {
   let body;
   if (critical) body = `<div class="notice critical"><h2>请立即由现场医护接管</h2><p>停止常规问诊，评估患者情况并联系当地急救服务，无需等待模型。</p>${session.red_flags.map(hit => `<p><strong>${h(riskEvidenceLabel(hit))}</strong><br>${h(hit.quote)}</p>`).join("")}</div><div class="task-actions"><button class="button danger-button" data-action="run" ${busy() ? "disabled" : ""}>生成急救协调记录</button></div>`;
   else if (stale) body = '<h2>请基于当前病历重新问诊</h2><p>病历或问诊规则已更新，原始问答记录仍然保留。</p><div class="task-actions"><button class="button primary" data-action="dialogue-start">重新开始问诊</button></div>';
-  else if (active) body = `${screen ? `<h2>先核实以下危险信号</h2><p class="hint">请医生逐项核实；无法确认时选择“不确定”。</p><div class="risk-screen">${riskFields("screen", {...session.safety, ...replyDraft().safety})}</div>` : `<p class="question-counter">当前问题 · 已回答 ${session.rounds} 轮</p><h2 class="current-question">${h(session.pending_turn ? "正在整理本轮回答…" : question || "请补充患者目前的情况。")}</h2>`}<div id="replyInput">${renderReplyInput(session, screen)}</div>${session.pending_turn ? '<p class="pending-message" role="status">正在整理本轮回答…</p>' : ""}<div class="task-actions"><button class="text-button" data-action="dialogue-stop">结束问诊，交给医生</button><button class="button primary" data-action="dialogue-send" ${session.pending_turn ? "disabled" : ""}>${session.pending_turn ? "等待回复…" : screen ? "确认并继续 →" : "提交回答 →"}</button></div>`;
+  else if (active) body = `${screen ? `<h2>先核实以下危险信号</h2><p class="hint">请医生逐项核实；无法确认时选择“不确定”。</p><div class="risk-screen">${riskFields("screen", {...session.safety, ...replyDraft().safety})}</div>` : `<p class="question-counter">当前问题 · 已回答 ${session.rounds} 轮</p><h2 class="current-question">${h(session.pending_turn ? "正在整理本轮回答…" : question || "请补充患者目前的情况。")}</h2>`}<div id="replyInput">${renderReplyInput(session, screen)}</div>${session.pending_turn ? '<p class="pending-message" role="status">正在整理本轮回答…</p>' : ""}<div class="task-actions"><button class="text-button" data-action="dialogue-stop">结束问诊，交给医生</button><button class="button primary" data-action="dialogue-send" ${session.pending_turn ? "disabled" : ""}>${session.pending_turn ? "等待回复…" : screen ? "确认并继续" : "提交回答"}</button></div>`;
   else if (session.stop_reason === "scope_mismatch") body = '<h2>请医生重新核实主诉</h2><p>原话已保留。请核实录入内容，再基于当前资料开启问诊。</p><div class="task-actions"><button class="button primary" data-route="intake">返回接诊记录</button></div>';
   else body = `<span class="status-label">${dialogueStatuses[session.status]}</span><h2>${session.status === "reviewed" ? "问诊记录已确认" : "接下来由医生复核"}</h2><p>${h(session.status === "reviewed" ? "可以继续生成处置建议，也可以查阅完整问答。" : reason)}</p>${session.status === "needs_review" ? '<p class="notice">已停止自动追问。医生需重新核实风险和未知项，填写接管记录。</p>' : ""}<div class="task-actions"><button class="button primary" data-route="review">前往医生复核 →</button></div>`;
   return `<section class="task-card interview-card">${body}</section><div class="interview-tools"><div><button class="text-button" data-detail="conversation">完整问答</button><button class="text-button" data-detail="interviewInfo">已知信息与规则</button></div>${!critical && !stale ? '<button class="text-button risk-critical" data-action="report-risk">报告危险信号</button>' : ""}</div>`;
@@ -140,6 +140,7 @@ function dialogueReviewFields() {
 }
 
 async function submitDialogueReview() {
+  const encounter=state.view.patient.id;
   const session = state.view.dialogue;
   const reviewKey = inputKey("review");
   const risk_review = {};
@@ -155,21 +156,25 @@ async function submitDialogueReview() {
     confirmed_needs: [...document.querySelectorAll('#reviewForm input[name="reviewNeed"]:checked')].map(input => input.value),
   });
   sessionStorage.removeItem(reviewKey);
-  await refreshDialogue(state.view.patient.id);
+  await refreshDialogue(encounter);
+  return encounter;
 }
 
 async function handleDialogue(action) {
   if (action === "dialogue-start") {
     if (busy()) throw new Error("请等待当前研判结束。");
+    const generation=state.loadGeneration || 0;
     const patient = await savePatient();
+    if(state.view?.patient.id!==patient.id || generation!==(state.loadGeneration || 0)) return;
     await api(`/encounters/${patient.id}/dialogue`, {
       expected_revision: patient.revision,
       mode: state.mode,
     });
+    if(state.view?.patient.id!==patient.id || generation!==(state.loadGeneration || 0)) return;
     state.chatDraft = "";
     state.safetyDraft = {};
     await refreshDialogue(patient.id);
-    navigate("interview");
+    if(state.view?.patient.id===patient.id && generation===(state.loadGeneration || 0)) navigate("interview");
     return;
   }
   const session = state.view.dialogue;

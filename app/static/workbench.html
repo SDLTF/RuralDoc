@@ -4,33 +4,43 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#236450"><title>RuralDoc · 接诊与转诊</title>
   <link rel="stylesheet" href="/static/vendor/leaflet.css">
-  <link rel="stylesheet" href="/static/workbench.css?v=inputs-20261116-2">
-  <link rel="stylesheet" href="/static/dialogue.css?v=inputs-20261116-2">
-  <link rel="stylesheet" href="/static/quiet-workbench.css?v=inputs-20261116-2">
-  <link rel="stylesheet" href="/static/workflow.css?v=inputs-20261116-2">
+  <link rel="stylesheet" href="/static/workbench.css?v=agent-20261129-1">
+  <link rel="stylesheet" href="/static/dialogue.css?v=agent-20261129-1">
+  <link rel="stylesheet" href="/static/quiet-workbench.css?v=agent-20261129-1">
+  <link rel="stylesheet" href="/static/workflow.css?v=agent-20261129-1">
+  <link rel="stylesheet" href="/static/care-workbench.css?v=agent-20261129-1">
+  <link rel="stylesheet" href="/static/workspace.css?v=workspace-20261129-1">
   <script src="/static/vendor/leaflet.js" defer></script>
-  <script src="/static/dialogue.js?v=inputs-20261116-2" defer></script>
-  <script src="/static/real-geography.js?v=inputs-20261116-2" defer></script>
-  <script src="/static/input-assist.js?v=inputs-20261116-2" defer></script>
-  <script src="/static/workflow.js?v=inputs-20261116-2" defer></script>
-  <script src="/static/workbench.js?v=inputs-20261116-2" defer></script>
+  <script src="/static/dialogue.js?v=agent-20261129-1" defer></script>
+  <script src="/static/real-geography.js?v=agent-20261129-1" defer></script>
+  <script src="/static/input-assist.js?v=agent-20261129-1" defer></script>
+  <script src="/static/workflow.js?v=agent-20261129-1" defer></script>
+  <script src="/static/care-workbench.js?v=agent-20261129-1" defer></script>
+  <script src="/static/agent-workbench.js?v=agent-20261129-1" defer></script>
+  <script src="/static/workspace.js?v=workspace-20261129-1" defer></script>
+  <script src="/static/workbench.js?v=agent-20261129-1" defer></script>
 </head>
-<body class="quiet-workbench">
+<body class="workspace-app">
   <header class="app-header">
-    <a class="quiet-brand" href="#/home">RuralDoc <span>基层接诊工作台</span></a>
+    <a class="quiet-brand" href="#/home"><span class="brand-mark" aria-hidden="true">＋</span> RuralDoc <span>基层接诊</span></a>
     <div class="app-header-actions">
-      <button class="text-button" data-route="records">接诊记录</button>
-      <button class="text-button" data-route="resources">诊所资源</button>
+      <button class="text-button" data-route="home">接诊</button>
+      <button class="text-button" data-route="profiles">患者</button>
+      <button class="text-button" data-route="followups">随访</button>
+      <button class="text-button" data-route="resources">资源</button>
       <button class="text-button" data-detail="settings">设置</button>
     </div>
   </header>
   <div class="shell">
+    <aside id="workspaceQueue" class="workspace-queue" aria-label="接诊队列"></aside>
+    <div class="workspace-content">
     <section id="patientContext" class="patient-context" aria-label="当前患者"></section>
     <main>
       <div class="page-title" hidden><div><h1 id="pageTitle"></h1><p id="pageDescription"></p></div></div>
       <div id="mainContent"></div>
     </main>
     <footer class="app-footer"><span>研究演示 · 处置由医生确认</span><button class="text-button" data-detail="about">数据与使用范围</button></footer>
+    </div>
   </div>
   <dialog id="historyDialog" class="side-dialog" aria-labelledby="historyTitle">
     <div class="dialog-head"><h2 id="historyTitle">接诊记录 <span id="patientCount">0</span></h2><button type="button" data-close-history aria-label="关闭接诊记录">×</button></div>

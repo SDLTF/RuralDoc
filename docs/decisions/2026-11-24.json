@@ -1,0 +1,83 @@
+{
+  "tool": "ruraldoc-design-decisions",
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-24T02:06:21.496Z",
+  "answers": {
+    "F1": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "F2": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "F3": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "F4": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "F5": {
+      "choice": "C",
+      "note": "",
+      "phase": "now"
+    },
+    "U1": {
+      "choice": "A",
+      "note": "",
+      "phase": "now"
+    },
+    "U2": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "U3": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "U4": {
+      "choice": "A",
+      "note": "",
+      "phase": "now"
+    },
+    "U5": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "A1": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "A2": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "A3": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "A4": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    },
+    "A5": {
+      "choice": "B",
+      "note": "",
+      "phase": "now"
+    }
+  },
+  "overall": ""
+}

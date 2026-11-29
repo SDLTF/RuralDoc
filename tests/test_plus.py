@@ -229,7 +229,7 @@ def test_departure_requires_acceptance_and_current_resources(client):
     item = referral(client)
     assert event(client, item, "depart", 409)["code"] == "INVALID_TRANSITION"
     item = event(client, item, "accept")
-    resource(client, "emollient", quantity=9)
+    resource(client, "microscopy", quantity=9)
     assert event(client, item, "depart", 409)["code"] == "STALE_PLAN"
     person = client.get("/api/v1/encounters/" + item["encounter_id"]).json()["patient"]
     approve(client, plan(client, person, reuse_rag=True))

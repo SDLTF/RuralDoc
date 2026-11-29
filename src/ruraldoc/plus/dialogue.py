@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import urllib.request
+from copy import deepcopy
 
 from . import engine as e
 from .clinical_routing import (
@@ -121,7 +122,7 @@ def finish(con, session, patient, reason, message, hits=()):
         status=(
             "red_flag"
             if critical
-            else "ready" if reason == "information_ready" else "needs_review"
+            else "ready" if reason in {"information_ready", "decision_ready"} else "needs_review"
         ),
         stop_reason=reason,
         stopped_at=e.now(),
@@ -136,6 +137,8 @@ def finish(con, session, patient, reason, message, hits=()):
             session["safety"][hit["id"]] = hit["status"]
     add_message(session, "assistant", message, stop_reason=reason)
     session["summary"] = build_summary(session)
+    if session.get("decision_state"):
+        session["decision_state"].update(phase="handoff", stop_reason=reason)
     changes = (
         {"urgency": "emergency", "transport": "medical_transport"}
         if critical
@@ -148,6 +151,14 @@ def finish(con, session, patient, reason, message, hits=()):
 
 
 def workflow_gate(con, patient):
+    if patient.get("care_status") == "completed":
+        raise e.WorkflowError(
+            "本次接诊已结束，请先恢复接诊或建立复诊。", "ENCOUNTER_CLOSED"
+        )
+    if patient.get("work_mode") == "manual":
+        raise e.WorkflowError(
+            "当前为人工处置，可在任务中继续检查、处置和转诊记录。", "MANUAL_MODE"
+        )
     guard = patient.get("dialogue_guard", {})
     if guard.get("status") == "red_flag":
         if patient["urgency"] != "emergency":
@@ -155,6 +166,14 @@ def workflow_gate(con, patient):
                 "危险信号已触发，仅允许急救协调，不能降为常规研判。", "RED_FLAG_LOCKED"
             )
         return
+    if any(
+        not f.get("confirmed")
+        and (f.get("source") in {"result", "family"} or f["id"].startswith("result_"))
+        for f in patient.get("facts", [])
+    ):
+        raise e.WorkflowError(
+            "新结果或家属反馈尚待核实，请先复核对应患者事实。", "RESULT_REVIEW_REQUIRED"
+        )
     # A clinician's review cannot add a missing specialty or its evidence corpus.
     if patient["urgency"] != "emergency":
         if population_guard(patient) or patient.get("population_guard"):
@@ -200,6 +219,8 @@ def start(con, patient, mode):
             pending_turn=None,
             version=previous["version"] + 1,
         )
+        from .consultation import invalidate
+        invalidate(previous, "patient_changed")
         e.put(con, "dialogue", previous)
     session = dict(
         id=e.uid("dialog"),
@@ -228,9 +249,24 @@ def start(con, patient, mode):
         created_at=e.now(),
         expires_at=e.deadline(30),
     )
+    from .agent_state import history
+    session["history_context"] = history(con, patient)
+    session["care_context"] = [p for p in e.rows(con, "care_plan") if p["patient_id"] == patient["patient_id"]]
     add_message(session, "user", patient["text"], initial=True)
     session["fields"] = fields_for(session)
     restore_unknowns(session, previous, patient)
+    for fact in patient.get("facts", []):
+        if (
+            fact["id"] in session["fields"]
+            and fact.get("confirmed")
+            and fact["status"] in {"known", "absent"}
+        ):
+            message = add_message(
+                session, "user", fact["value"], clinician_correction=True
+            )
+            session["facts"][fact["id"]] = dict(
+                status="known", quote=fact["value"], message_id=message["id"], clinician_confirmed=True
+            )
     session["required_risks"] = risk_ids(session["routing"])
     session["suggested_needs"] = suggested_services(session["routing"])
     session["population_guard"] = population_guard(patient)
@@ -317,6 +353,7 @@ def submit(con, session, patient, text, safety):
     )
     population = population_guard(patient, text)
     if changed:
+        session.pop("decision_state", None)
         e.audit(
             con,
             patient["id"],
@@ -501,6 +538,8 @@ def valid_model_result(raw, session):
 
 
 def analyze(session, patient):
+    from .care import question_gaps
+
     fields = fields_for(session)
     if session["mode"] == "fixture":
         patterns = {
@@ -552,6 +591,7 @@ def analyze(session, patient):
 患者否认皮损、纠正主诉、指出问题不相关，不等于已回答病程；例如“没有皮损”不能标为 course=known。
 已知信息可来自多轮；不要把助手问题、检索候选或资料当成患者事实。未提及的字段不输出。仅回答不知道时 status=unknown。患者修正主诉后只能使用本次提供的有效消息。
 根据已有信息选择最值得补问的一个缺失字段 next_field；不得重复选已经 known 的字段，也不得追问 deferred_fields 中患者已表示不知道或记不清的项目。有新原话时可更新该项目；已有摘要和旧描述不能用来填补未知。没有可补问项时填 null。
+decision_gaps 提供缺失事实与下一步行动条件的关联，优先补充能改变现场评估、检查或处置选择的信息；已有医生确认事实时不再重复追问。
 可提供 question，用当前 fields 中对应问题为依据，每轮只问一个简短、患者能直接回答的问题，优先询问最近一次发作时的具体经历。患者可以回答不知道。检索线索只帮助选择问题，不能作为诊断或引导患者承认症状。
 只问患者观察到的事实，例如‘最近一次不舒服开始时，你正在做什么？’；不要让患者判断医学因果、诱因、相关性，不问‘与熬夜、活动、饮食有什么关系’。根据回答再单独询问当时休息后的变化，不要求患者现在运动或诱发症状来验证。熬夜与疼痛分别记录，不据此推定因果。
 ‘心脏疼’是患者的位置描述，具体部位应澄清为胸口哪里不适，不把它当作心源性诊断。不要重复询问已经明确的起病时间、持续时间等信息。
@@ -571,8 +611,10 @@ red_flags 仅列当前患者可能出现的危险信号；否认、假设、问�
                     dict(
                         patient=dict(age=patient["age"], sex=patient["sex"]),
                         fields=fields,
+                        decision_gaps=question_gaps(session),
                         routing=session_scope(session),
                         retrieval_preview=session.get("retrieval_preview", {}),
+                        historical_context=session.get("history_context", []),
                         allowed_red_flags=sorted(FLAG_IDS),
                         known_facts={
                             k: v
@@ -684,6 +726,14 @@ def merge_facts(session, incoming):
     messages = {m["id"]: (i, m) for i, m in enumerate(active_messages(session))}
     deferred = session.setdefault("deferred_fields", {})
     for key, fact in incoming.items():
+        old = session["facts"].get(key, {})
+        if old.get("clinician_confirmed") and (fact["quote"] != old["quote"] or fact["status"] != old["status"]):
+            conflict = dict(field=key, confirmed=old, proposed=fact)
+            if conflict not in session.setdefault("fact_conflicts", []):
+                session["fact_conflicts"].append(conflict)
+            continue
+        if old.get("clinician_confirmed"):
+            fact = dict(fact, clinician_confirmed=True)
         held = deferred.get(key)
         if held:
             index, message = messages.get(fact.get("message_id"), (-1, {}))
@@ -701,13 +751,20 @@ def merge_facts(session, incoming):
 
 
 def choose_question(session, proposed):
+    from .care import question_gaps
+
     missing = [
         key
-        for key in fields_for(session)
+        for key in [gap["field"] for gap in question_gaps(session)]
         if session["facts"].get(key, {}).get("status") != "known"
         and key not in session.get("deferred_fields", {})
         and session["asked"].get(key, 0) < MAX_ASKS_PER_FIELD
     ]
+    # Risk screening is upstream. Ask the highest-priority unresolved action gap.
+    if session.get("decision_state"):
+        from .consultation import next_gap
+        gap = next_gap(session)
+        return gap["field"] if gap else None
     return proposed if proposed in missing else (missing[0] if missing else None)
 
 
@@ -725,9 +782,9 @@ def run_turn(identifier):
         turn["state"] = "running"
         e.put(con, "dialogue_turn", turn)
     try:
-        retrieval = e.retrieve(
-            dict(patient, text=clinical_text(session), clinical_state=None), []
-        )
+        query_patient = dict(patient, text=clinical_text(session), clinical_state=None)
+        query_patient.pop("facts", None)
+        retrieval = e.retrieve(query_patient, [])
         preview = dict(
             candidates=[
                 dict(code=code, name=e.LABELS[code])
@@ -746,6 +803,11 @@ def run_turn(identifier):
         session["retrieval_preview"] = preview
         with e.MODEL_SLOTS:
             result = analyze(session, patient)
+            working = deepcopy(session)
+            merge_facts(working, result["facts"])
+            working["extraction_suggestion"] = result.get("next_field")
+            from .consultation import plan_turn
+            result["decision"] = plan_turn(working, patient, retrieval)
         failure = None
     except Exception as error:
         result = None
@@ -799,6 +861,8 @@ def run_turn(identifier):
                 if value["status"] == "known"
             }
             merge_facts(session, result["facts"])
+            from .consultation import apply_plan, stop_reason as decision_stop, next_gap
+            apply_plan(session, patient, result["decision"])
             after = {
                 key
                 for key, value in session["facts"].items()
@@ -821,6 +885,8 @@ def run_turn(identifier):
                 if key in result
             }
             field = choose_question(session, result["next_field"])
+            selected_gap = next_gap(session) or {}
+            planned_stop = decision_stop(session)
             if result["red_flags"]:
                 finish(
                     con,
@@ -830,6 +896,13 @@ def run_turn(identifier):
                     "模型发现疑似危险信号，自动问诊停止，请医生核实原话与现场情况。",
                     result["red_flags"],
                 )
+            elif planned_stop:
+                messages = {
+                    "fact_conflict": "新回答与已有确认记录存在冲突，原记录已保留，请医生核实。",
+                    "objective_required": "剩余缺口需要历史记录、现场核实或检查结果，已停止重复询问。",
+                    "decision_ready": "当前信息已可供医生处理下一步决策；其余未知项列入交接。",
+                }
+                finish(con, session, patient, planned_stop, messages[planned_stop])
             elif set(fields).issubset(after):
                 finish(
                     con,
@@ -876,14 +949,14 @@ def run_turn(identifier):
                         )
                         + patient_question(
                             (
-                                result.get("question")
-                                if result["next_field"] == field
-                                else None
+                                selected_gap.get("question")
                             ),
                             fields[field]["question"],
                         )
                     ),
                     field=field,
+                    gap_id="gap-" + field,
+                    purpose=selected_gap.get("reason", ""),
                 )
         turn.update(state="failed" if failure else "ready", finished_at=e.now())
         e.put(con, "dialogue_turn", turn)
@@ -891,6 +964,8 @@ def run_turn(identifier):
 
 
 def review(con, session, patient, note, risk_review, confirmed_needs=None):
+    if session.get("fact_conflicts"):
+        raise e.WorkflowError("请在患者事实中逐项核实冲突，再完成接诊复核。", "FACT_CONFLICT_REVIEW_REQUIRED")
     if session["status"] not in {"ready", "needs_review"}:
         raise e.WorkflowError(
             "当前对话不支持常规复核；危险信号需现场评估。", "DIALOGUE_REVIEW_BLOCKED"
@@ -956,6 +1031,9 @@ def review(con, session, patient, note, risk_review, confirmed_needs=None):
         ),
         **({"needs": confirmed_needs} if confirmed_needs is not None else {}),
     )
+    from .care import sync_review
+
+    sync_review(con, patient, session, note)
     e.put(con, "dialogue", session)
     e.audit(
         con,
