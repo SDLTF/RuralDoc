@@ -14,7 +14,14 @@ let win, child, origin = '', token = '', profile = 'practice', quitting = false,
 const prefsPath = path.join(dataDir, 'preferences.json');
 let prefs = {};
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function savePrefs() { await fs.writeFile(prefsPath + '.tmp', JSON.stringify(prefs)); await fs.rename(prefsPath + '.tmp', prefsPath); }
+let pendingPrefs = Promise.resolve();
+function savePrefs() {
+  pendingPrefs = pendingPrefs.catch(() => {}).then(async () => {
+    await fs.writeFile(prefsPath + '.tmp', JSON.stringify(prefs));
+    await fs.rename(prefsPath + '.tmp', prefsPath);
+  });
+  return pendingPrefs;
+}
 function serviceSpec(extra = []) {
   const executable = app.isPackaged ? path.join(process.resourcesPath, 'backend', 'RuralDocService.exe') : path.join(__dirname, '..', '.venv-desktop', 'Scripts', 'python.exe');
   const args = app.isPackaged ? extra : [path.join(__dirname, 'service.py'), ...extra];
@@ -122,14 +129,25 @@ async function loadApplication() {
   // Fast navigation can replace the loading document before ready-to-show fires.
   if (win && !win.isDestroyed()) { win.show(); win.focus(); }
 }
-handle('info', () => ({ version: app.getVersion(), profile, dataDir, packaged: app.isPackaged }));
+handle('info', () => ({ version: app.getVersion(), profile, dataDir, packaged: app.isPackaged, layout: prefs.layout }));
+handle('layout', async values => {
+  if (changing || !values || typeof values !== 'object') return;
+  const widths = {};
+  for (const phase of ['interview','plan','tasks']) {
+    const width = values.widths?.[phase];
+    if (Number.isFinite(width)) widths[phase] = Math.min(55, Math.max(24, width));
+  }
+  const palette = ['dawn','lake','pine'].includes(values.palette) ? values.palette : 'dawn';
+  prefs.layout = { widths, palette, collapsed: !!values.collapsed, large: !!values.large, compact: !!values.compact };
+  await savePrefs();
+});
 handle('retry', async () => { await stopService(); await loadApplication(); return { ok: true }; }, true);
 handle('profile', async next => {
   if (!profileName(next)) return { error: '请选择有效的数据空间。' };
   if (next === profile) return { ok: true };
   if (next === 'clinic') {
     const current = await (await localFetch('/desktop/status')).json();
-    if (!current.configured || !current.cloud_consent || !current.acknowledged) return { error: '请先保存模型密钥、确认云端调用和试用范围。' };
+    if (!current.acknowledged) return { error: '请先确认试用范围。' };
   }
   const response = await dialog.showMessageBox(win, { type: 'question', buttons: ['取消', '切换'], defaultId: 0, cancelId: 0,
     message: `切换到${next === 'clinic' ? '诊所' : '练习'}空间？`, detail: '两套病历相互独立。请先保存当前编辑内容，运行中的任务将中断。' });

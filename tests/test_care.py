@@ -704,3 +704,74 @@ def test_late_superseded_run_does_not_hide_newer_success(client):
         run["state"] = "superseded"
         e.put(con, "run", run)
     assert view(client, p)["run"]["id"] == second["run_id"]
+
+
+@pytest.mark.parametrize("entry", ["quick", "manual"])
+def test_shortcuts_still_lock_red_flags(client, entry):
+    p = patient(client, intake_mode=entry, urgency="emergency")
+    v = view(client, p)
+    assert v["patient"]["dialogue_guard"]["status"] == v["dialogue"]["status"] == "red_flag"
+    assert p["revision"] == v["patient"]["revision"]
+
+
+def test_quick_intake_resumes_without_presuming_risk_answers(client):
+    p = patient(client, intake_mode="quick")
+    assert view(client, p)["dialogue"]["status"] == "active"
+    assert set(view(client, p)["dialogue"]["safety"].values()) == {"unasked"}
+    assert review(client, p)["status"] == "reviewed"
+
+
+def test_manual_intake_records_without_chat(client):
+    p = patient(client, intake_mode="manual")
+    v = view(client, p)
+    assert v["care"]["mode"] == "manual"
+    assert v["dialogue"]["status"] != "active"
+    assert task(client, p, kind="followup")["owner"]
+
+
+def test_rejection_and_legacy_repair_are_idempotent(client):
+    p = patient(client)
+    t = task(client, p, kind="referral", manual_hospital="模拟接收院区")
+    contacted = event(client, t, "contacted")
+    rejected = event(client, contacted, "rejected", note="合成示例，接收方暂无床位。")
+    assert rejected["status"] == "rejected"
+    with e.db(True) as con:
+        c.migrate(con)
+        c.migrate(con)
+        linked = e.get(con, "care_task", rejected["followup_id"])
+        assert linked["owner"] == t["owner"] and linked["due_at"]
+        assert linked["rejected_task_id"] == t["id"]
+        assert "暂无床位" in linked["note"]
+        legacy = dict(rejected, id="legacy")
+        legacy.pop("followup_id")
+        e.put(con, "care_task", legacy)
+        c.migrate(con)
+        c.migrate(con)
+        assert len([x for x in e.rows(con, "care_task") if x.get("rejected_task_id") == "legacy"]) == 1
+    event(client, linked, "cancelled", expected=409)
+    event(client, linked, note="已记录替代接收单位并安排后续联系。")
+    with e.db(True) as con:
+        c.migrate(con)
+        assert e.get(con, "care_task", linked["id"])["status"] == "completed"
+        assert len([x for x in e.rows(con, "care_task") if x.get("rejected_task_id") == t["id"]]) == 1
+
+
+def test_stock_batch_rolls_back_if_another_item_is_stale(client):
+    resources = client.get("/api/v1/bootstrap").json()["resources"]
+    checks = [dict(id=r["id"], expected_version=r["version"], quantity=3, status="available") for r in resources[:2]]
+    checks[1]["expected_version"] += 1
+    post(client, "/resources/batch-check", {"checks": checks}, 409)
+    with e.db() as con:
+        assert e.get(con, "resource", checks[0]["id"]) == resources[0]
+    checks[1]["expected_version"] -= 1
+    updated = post(client, "/resources/batch-check", {"checks": checks})["resources"]
+    assert [r["quantity"] for r in updated] == [3, 3]
+
+
+def test_revised_manual_complaint_gets_local_screening(client):
+    p = patient(client, intake_mode="manual")
+    changed = post(client, f'/encounters/{p["id"]}/revisions', dict(
+        expected_revision=p["revision"], name_alias=p["name_alias"], age=35, sex="男",
+        text="现在呼吸困难，嘴唇发紫。", urgency="emergency"))
+    assert changed["work_mode"] == "manual"
+    assert changed["dialogue_guard"]["status"] == "red_flag"

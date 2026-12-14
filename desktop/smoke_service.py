@@ -81,6 +81,27 @@ with tempfile.TemporaryDirectory(prefix='RuralDoc-frozen-QA-') as folder:
     with service(root,'clinic') as (request, env):
         data = json.loads(request('/api/v1/bootstrap')[1])
         assert not data['encounters'] and not data['scenarios']
+        assert data['version'] == json.loads(request('/desktop/status')[1])['version']
+        assert b'workGroups' in request('/static/rounds.js')[1]
+        assert b'round-filters' in request('/static/rounds.css')[1]
+        assert request('/desktop/settings', dict(setup, api_key='', clear_key=True, cloud_consent=False))[0] == 200
+        code, raw = request('/api/v1/encounters', dict(patient, intake_mode='manual'))
+        assert code == 200, raw
+        manual = json.loads(raw)
+        assert manual['work_mode'] == 'manual' and manual['origin_coord'] is None
+        assert request('/api/v1/geography/preview',dict(origin_coord=[29.62,94.36],needs=[]))[0] == 422
+        code, raw = request('/api/v1/care/encounters/'+manual['id']+'/tasks',
+                            dict(expected_revision=manual['revision'],kind='referral',title='合成转诊测试',
+                                 manual_hospital='模拟单位',due_at='2027-01-01T00:00:00Z'))
+        assert code == 201, raw
+        task = json.loads(raw)
+        for status in ['contacted', 'rejected']:
+            code, raw = request('/api/v1/care/tasks/'+task['id']+'/events',
+                                dict(expected_version=task['version'],status=status,note='合成流程测试'))
+            assert code == 200, raw
+            task = json.loads(raw)
+        tasks = json.loads(request('/api/v1/bootstrap')[1])['care']['tasks']
+        assert any(t['id']==task['followup_id'] and t['status']=='pending' for t in tasks)
         assert all(x['status']=='unknown' for x in data['resources'])
         assert request('/api/v1/runs',{'mode':'fixture'})[0] == 409
         assert request('/api/v1/demo/reset',{})[0] == 403

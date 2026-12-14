@@ -19,6 +19,7 @@ function fixture() {
     careDraftTimers:new Map(),queueCareDraft:(key,content)=>c.queued.push({key,content}),queued:[],clearCareDraft:async key=>c.cleared.push(key),cleared:[],
   });
   vm.runInContext(read('workspace.js'),c);
+  vm.runInContext(read('rounds.js'),c);
   c.stored=stored;c.elements=elements;
   return c;
 }
@@ -139,4 +140,14 @@ test('生成建议的迟到响应不能写进后来选中的患者',async()=>{
   const pending=c.startRun();await requested;
   c.state.view={patient:{id:'b',revision:4}};finish({id:'run-a',state:'queued'});await pending;
   assert.equal(c.state.view.patient.id,'b');assert.equal(c.state.view.run,undefined);
+});
+
+test('未授权云端服务的诊所会在生成建议之前停止',async()=>{
+  const c=fixture();
+  c.state.data.desktop={profile:'clinic'};
+  c.state.data.model_configured=false;
+  c.api=()=>assert.fail('离线模式不应生成云端请求');
+  const source=read('workbench.js');
+  vm.runInContext(source.slice(source.indexOf('async function startRun('),source.indexOf('function pollRun()')),c);
+  await assert.rejects(c.startRun(),/本机记录模式/);
 });

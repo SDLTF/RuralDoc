@@ -43,7 +43,9 @@ def review(patient, plan, care_plans=()):
 只输出JSON {\"findings\":[]}。每项code从unsupported_fact/contradiction/missing_condition/scope/evidence_mismatch/action_conflict选择；
 severity为blocking或warning；target_id必须引用事实ID、候选code或行动ID；message给出可操作的核实要求；fact_ids与evidence_ids仅引用输入中的ID。
 发现关键矛盾或行动所需条件未满足时标blocking。不要因资料冗长机械增加问题；没有问题返回空数组。"""
-        payload = dict(model=config["DEEPSEEK_MODEL"], thinking={"type": "disabled"}, temperature=0.1,
+        reviewer = config.get("REVIEW_MODEL") or config["DEEPSEEK_MODEL"]
+        result.update(model=reviewer, separate_model=reviewer != config["DEEPSEEK_MODEL"])
+        payload = dict(model=reviewer, thinking={"type": "disabled"}, temperature=0.1,
                        max_tokens=1800, response_format={"type": "json_object"}, messages=[
                            dict(role="system", content=instructions), dict(role="user", content=json.dumps(dict(
                                patient_context={k: patient.get(k) for k in

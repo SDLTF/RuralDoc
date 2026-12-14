@@ -54,9 +54,11 @@ def public_settings():
     try:
         saved = read_settings()
     except (OSError, ValueError):
-        return {"configured": False, "recovery_needed": True, "version": VERSION}
+        return {"configured": False, "recovery_needed": True, "version": VERSION, "profile": os.environ.get("RURALDOC_PROFILE", "practice")}
     return {"version": VERSION, "configured": bool(saved.get("api_key")),
             "clinic_name": saved.get("clinic_name", "我的诊所"),
+            "origin_coord": saved.get("origin_coord"),
+            "review_model": saved.get("review_model", ""),
             "model": saved.get("model", "deepseek-flash"),
             "base_url": saved.get("base_url", "https://api.deepseek.com"),
             "cloud_consent": saved.get("cloud_consent", False),
@@ -71,13 +73,20 @@ def save_settings(values):
     except (OSError, ValueError):
         old = {}
     candidate = dict(values)
+    if (candidate["base_url"].rstrip("/") != old.get("base_url") and old.get("api_key")
+            and not candidate.get("api_key", "").strip() and not candidate.get("clear_key")):
+        raise ValueError("修改服务地址时，请重新输入对应的密钥或清除旧密钥。")
+    if candidate.get("origin_coord") is not None:
+        from ruraldoc.geography import valid_coord
+        if not valid_coord(candidate["origin_coord"]):
+            raise ValueError("请核实诊所起点的 WGS84 纬度、经度。")
     candidate["api_key"] = candidate.get("api_key", "").strip() or old.get("api_key", "")
     if candidate.pop("clear_key", False):
         candidate["api_key"] = ""
     url = urlsplit(candidate["base_url"])
     if url.scheme != "https" or not url.hostname or url.username or url.password or url.query or url.fragment:
         raise ValueError("模型地址须为不含账号、查询参数的 HTTPS 地址。")
-    if any(ord(ch) < 32 for ch in candidate["api_key"] + candidate["model"]):
+    if any(ord(ch) < 32 for ch in candidate["api_key"] + candidate["model"] + candidate.get("review_model", "")):
         raise ValueError("密钥或模型名称含无效字符。")
     candidate["base_url"] = candidate["base_url"].rstrip("/")
     if not candidate["acknowledged"]:
@@ -95,6 +104,7 @@ def model_settings():
     except (OSError, ValueError):
         s = {}
     return {"DEEPSEEK_API_KEY": s.get("api_key", "") if clinic() and s.get("cloud_consent") else "",
+            "REVIEW_MODEL": s.get("review_model", ""),
             "DEEPSEEK_MODEL": s.get("model", "deepseek-flash"),
             "DEEPSEEK_BASE_URL": s.get("base_url", "https://api.deepseek.com")}
 

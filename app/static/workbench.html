@@ -4,32 +4,55 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#236450"><title>RuralDoc · 接诊与转诊</title>
   <link rel="stylesheet" href="/static/vendor/leaflet.css">
-  <link rel="stylesheet" href="/static/workbench.css?v=agent-20261129-1">
-  <link rel="stylesheet" href="/static/dialogue.css?v=agent-20261129-1">
-  <link rel="stylesheet" href="/static/quiet-workbench.css?v=agent-20261129-1">
-  <link rel="stylesheet" href="/static/workflow.css?v=agent-20261129-1">
-  <link rel="stylesheet" href="/static/care-workbench.css?v=agent-20261129-1">
-  <link rel="stylesheet" href="/static/workspace.css?v=workspace-20261129-1">
+  <link rel="stylesheet" href="/static/workbench.css?v=0.7.2">
+  <link rel="stylesheet" href="/static/dialogue.css?v=0.7.2">
+  <link rel="stylesheet" href="/static/quiet-workbench.css?v=0.7.2">
+  <link rel="stylesheet" href="/static/workflow.css?v=0.7.2">
+  <link rel="stylesheet" href="/static/care-workbench.css?v=0.7.2">
+  <link rel="stylesheet" href="/static/workspace.css?v=0.7.2">
   <script src="/static/vendor/leaflet.js" defer></script>
-  <script src="/static/dialogue.js?v=agent-20261129-1" defer></script>
-  <script src="/static/real-geography.js?v=agent-20261129-1" defer></script>
-  <script src="/static/input-assist.js?v=agent-20261129-1" defer></script>
-  <script src="/static/workflow.js?v=agent-20261129-1" defer></script>
-  <script src="/static/care-workbench.js?v=agent-20261129-1" defer></script>
-  <script src="/static/agent-workbench.js?v=agent-20261129-1" defer></script>
-  <script src="/static/workspace.js?v=workspace-20261129-1" defer></script>
-  <script src="/static/desktop-workbench.js?v=0.6.0" defer></script>
-  <script src="/static/workbench.js?v=agent-20261129-1" defer></script>
+  <script src="/static/dialogue.js?v=0.7.2" defer></script>
+  <script src="/static/real-geography.js?v=0.7.2" defer></script>
+  <script src="/static/input-assist.js?v=0.7.2" defer></script>
+  <script src="/static/workflow.js?v=0.7.2" defer></script>
+  <script src="/static/care-workbench.js?v=0.7.2" defer></script>
+  <script src="/static/agent-workbench.js?v=0.7.2" defer></script>
+  <script src="/static/workspace.js?v=0.7.2" defer></script>
+  <script src="/static/desktop-workbench.js?v=0.7.2" defer></script>
+  <link rel="stylesheet" href="/static/palette.css?v=0.7.2">
+  <link rel="stylesheet" href="/static/rounds.css?v=0.7.2">
+  <script src="/static/rounds.js?v=0.7.2" defer></script>
+  <script src="/static/workbench.js?v=0.7.2" defer></script>
 </head>
 <body class="workspace-app">
   <header class="app-header">
-    <a class="quiet-brand" href="#/home"><span class="brand-mark" aria-hidden="true">＋</span> RuralDoc <span>基层接诊</span></a>
-    <div class="app-header-actions">
-      <button class="text-button" data-route="home">接诊</button>
-      <button class="text-button" data-route="profiles">患者</button>
-      <button class="text-button" data-route="followups">随访</button>
-      <button class="text-button" data-route="resources">资源</button>
-      <button class="text-button" data-detail="settings">设置</button>
+    <a class="quiet-brand" href="#/home"><span class="brand-mark" aria-hidden="true"></span>RuralDoc</a>
+    <nav class="app-header-actions" aria-label="主导航">
+      <button class="text-button" data-route="home" data-glyph="home">工作台</button>
+      <button class="text-button" data-current data-glyph="visit">接诊</button>
+      <button class="text-button" data-route="profiles" data-glyph="people">患者</button>
+      <button class="text-button" data-route="followups" data-glyph="today">持续照护</button>
+      <button class="text-button" data-route="resources" data-glyph="box">诊所资源</button>
+    </nav>
+    <div class="header-tools">
+      <button class="space-switch" data-detail="settings" title="切换空间或设置诊所"><span id="spaceName">基层接诊</span></button>
+      <details class="view-picker">
+        <summary title="显示与布局" aria-label="显示与布局" data-glyph="display"></summary>
+        <div class="layout-options">
+          <strong id="paletteLabel">界面配色</strong>
+          <div class="palette-list" role="group" aria-labelledby="paletteLabel">
+            <button data-palette="dawn" aria-pressed="true"><i aria-hidden="true"></i>山谷晨光</button>
+            <button data-palette="lake" aria-pressed="false"><i aria-hidden="true"></i>高原湖蓝</button>
+            <button data-palette="pine" aria-pressed="false"><i aria-hidden="true"></i>松林浅绿</button>
+          </div>
+          <strong>显示与布局</strong>
+          <button id="queueToggle" data-layout="collapsed" data-glyph="panel"><span>收起队列</span></button>
+          <button data-layout="large" data-glyph="type">大字模式</button>
+          <button data-layout="compact" data-glyph="compact">紧凑间距</button>
+          <button data-layout="reset" data-glyph="reset">还原默认布局</button>
+        </div>
+      </details>
+      <button data-detail="settings" class="settings-toggle" title="诊所设置" aria-label="诊所设置" data-glyph="settings"></button>
     </div>
   </header>
   <div class="shell">

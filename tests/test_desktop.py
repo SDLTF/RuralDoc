@@ -109,3 +109,54 @@ def test_corrupted_config_can_be_replaced_without_losing_records(desktop_env):
 
 def test_practice_blocks_live_model(desktop_client):
     assert desktop_client.post('/api/v1/runs',json={'mode':'live'}).status_code == 409
+
+
+def test_clinic_never_uses_example_or_outside_network(desktop_client, monkeypatch):
+    monkeypatch.setenv("RURALDOC_PROFILE", "clinic")
+    c = desktop_client
+    default = c.get("/api/v1/bootstrap").json()["geography"]["default_origin"]
+    body = dict(name_alias="合成起点测试", age=41, sex="未知", text="模拟主诉，仅供软件测试。",
+                referral_mode="real", intake_mode="manual")
+    for index, (coord, source, routed) in enumerate([
+        (None, "unverified", False), (default, "unverified", False),
+        ([31, 120], "visit", False), (default, "visit", True)
+    ]):
+        req = dict(body, origin_coord=coord, origin_source=source)
+        r = c.post("/api/v1/encounters", json=req, headers={"Idempotency-Key": f"origin-{index}"})
+        assert r.status_code == 200, r.text
+        p = r.json()
+        if source == "unverified":
+            assert p["origin_coord"] is None
+        with e.db() as con:
+            assert bool(e.snapshot(con, p)[1]) == routed
+            assert not e.snapshot(con, dict(p, origin_coord=default, origin_source=None))[1]
+        if coord:
+            preview = c.post("/api/v1/geography/preview", json=dict(origin_coord=coord, origin_source=source, needs=[]))
+            assert preview.status_code == (200 if routed else 422)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows DPAPI")
+def test_separate_review_and_clinic_origin_settings(desktop_client, monkeypatch):
+    c = desktop_client
+    body = dict(clinic_name="合成测试", api_key="synthetic", cloud_consent=True, acknowledged=True,
+                review_model="review-test", origin_coord=[29.62, 94.36])
+    info = c.post("/desktop/settings", json=body).json()
+    assert info["origin_coord"] == body["origin_coord"] and info["review_model"] == "review-test"
+    assert store.model_settings()["REVIEW_MODEL"] == "review-test"
+    assert c.post("/desktop/settings", json=dict(body, origin_coord=[98, 0])).status_code == 422
+    changed = dict(body, api_key="", base_url="https://invalid.example")
+    assert c.post("/desktop/settings", json=changed).status_code == 422
+    assert store.read_settings()["base_url"] == "https://api.deepseek.com"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows DPAPI")
+def test_origin_must_match_saved_clinic_on_new_visit(desktop_client, monkeypatch):
+    monkeypatch.setenv("RURALDOC_PROFILE", "clinic")
+    c = desktop_client
+    assert c.post("/desktop/settings", json=dict(clinic_name="模拟", acknowledged=True,
+                                                   origin_coord=[29.62,94.36])).status_code == 200
+    body = dict(name_alias="合成测试", age=33, text="软件回归测试用例", referral_mode="real", origin_source="clinic")
+    for index, coord in enumerate([[29.65,94.40], [29.62,94.36]]):
+        r = c.post("/api/v1/encounters", json=dict(body, origin_coord=coord),
+                   headers={"Idempotency-Key": f"saved-{index}"})
+        assert r.status_code == (409 if index == 0 else 200)

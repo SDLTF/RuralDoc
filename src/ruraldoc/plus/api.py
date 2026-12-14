@@ -15,7 +15,7 @@ from .dialogue_rules import FLAG_IDS, policy as dialogue_policy
 from .data import LABELS, RESOURCES, SCENARIOS
 from .specialty_packs import public_registry, PACK_VERSION
 from ruraldoc import geography
-from ruraldoc.runtime import clinic
+from ruraldoc.runtime import VERSION, clinic
 
 
 def local_request(request: Request):
@@ -51,6 +51,8 @@ class PatientInput(StrictBody):
     scenario_id: str = "custom"
     expected_revision: int | None = None
     referral_mode: Literal["real", "demo"] = "demo"
+    intake_mode: Literal["guided", "quick", "manual"] = "guided"
+    origin_source: Literal["unverified", "visit", "clinic"] = "unverified"
     origin_coord: list[float] | None = Field(default=None, min_length=2, max_length=2)
 
     @model_validator(mode="after")
@@ -59,7 +61,9 @@ class PatientInput(StrictBody):
             self.origin_coord
         ):
             raise ValueError("起点须为有效的 WGS84 纬度、经度")
-        if self.referral_mode == "real" and self.origin_coord is None:
+        if clinic() and self.origin_source == "unverified":
+            self.origin_coord = None
+        elif self.referral_mode == "real" and self.origin_coord is None:
             raise ValueError("真实道路模式需要选择接诊起点")
         if len(self.needs) != len(set(self.needs)) or set(self.needs) - {
             r["id"] for r in RESOURCES
@@ -194,6 +198,7 @@ def bootstrap():
     config = e.settings()
     with e.db() as con:
         return {
+            "version": VERSION,
             "model": config["DEEPSEEK_MODEL"],
             "model_configured": bool(config["DEEPSEEK_API_KEY"]),
             "thinking": False,
@@ -218,6 +223,7 @@ def bootstrap():
 
 
 class GeographyInput(StrictBody):
+    origin_source: Literal["unverified", "visit", "clinic"] = "unverified"
     origin_coord: list[float] = Field(min_length=2, max_length=2)
     needs: list[str] = Field(default_factory=list, max_length=32)
 
@@ -239,6 +245,8 @@ def geography_roads():
 
 @router.post("/geography/preview")
 def geography_preview(body: GeographyInput):
+    if clinic() and (body.origin_source == "unverified" or not geography.inside(body.origin_coord)):
+        raise e.WorkflowError("请先确认路网覆盖范围内的接诊起点。", "ORIGIN_REQUIRED", 422)
     if not geography.catalog()["available"]:
         raise e.WorkflowError("真实路网资料未就绪。", "GEOGRAPHY_UNAVAILABLE", 503)
     return {
@@ -256,6 +264,10 @@ def encounter_view(identifier: str):
 def create_patient(body: PatientInput, idempotency_key: str = Header(...)):
     def action(con):
         patient = body.model_dump(exclude={"expected_revision"})
+        if clinic() and body.origin_source == "clinic":
+            from ruraldoc.desktop_store import public_settings
+            if body.origin_coord != public_settings().get("origin_coord"):
+                raise e.WorkflowError("诊所起点已变化，请重新核实。", "ORIGIN_CHANGED")
         if body.patient_id:
             e.get(con, "patient_profile", body.patient_id)
         patient.update(
@@ -279,6 +291,17 @@ def create_patient(body: PatientInput, idempotency_key: str = Header(...)):
             "建立患者档案",
             patient["name_alias"] + (" · 诊所记录" if clinic() else " · 模拟病例"),
         )
+        if body.intake_mode in {"quick", "manual"}:
+            # The ordinary local screening runs before either shortcut becomes available.
+            from . import dialogue
+            session = dialogue.start(con, patient, "live" if clinic() else "fixture")
+            if body.intake_mode == "manual":
+                patient.update(work_mode="manual", mode_reason="医生选择手动记录",
+                               mode_actor=c.clinician(con)["name"])
+                if session["status"] == "active":
+                    dialogue.manual_stop(con, session, patient, "user_stop", None, "医生选择手动记录")
+                e.put(con, "encounter", patient)
+                e.audit(con, patient["id"], "mode", "手动记录", patient["mode_actor"])
         return patient
 
     return e.mutation("create_patient", idempotency_key, body.model_dump(), action)
@@ -305,8 +328,14 @@ def revise_patient(
             patient["dialogue_guard"]["status"] = "needs_review"
         if body.patient_id and body.patient_id != patient["patient_id"]:
             raise e.WorkflowError("本次接诊不能更换患者档案。", "PATIENT_MISMATCH")
+        if clinic() and body.origin_source == "clinic" and (
+            patient.get("origin_source") != "clinic" or patient.get("origin_coord") != body.origin_coord
+        ):
+            from ruraldoc.desktop_store import public_settings
+            if body.origin_coord != public_settings().get("origin_coord"):
+                raise e.WorkflowError("诊所起点已变化，请重新核实。", "ORIGIN_CHANGED")
         text_changed = patient["text"] != body.text
-        patient.update(body.model_dump(exclude={"expected_revision", "patient_id"}))
+        patient.update(body.model_dump(exclude={"expected_revision", "patient_id", "intake_mode"}))
         if text_changed:
             patient.pop("clinical_state", None)
             patient.pop("facts", None)
@@ -335,6 +364,12 @@ def revise_patient(
             "更新患者信息",
             f"患者版本 v{patient['revision']}",
         )
+        if (text_changed and patient.get("work_mode") == "manual"
+                and patient.get("dialogue_guard", {}).get("status") != "red_flag"):
+            from . import dialogue
+            session = dialogue.start(con, patient, "live" if clinic() else "fixture")
+            if session["status"] == "active":
+                dialogue.manual_stop(con, session, patient, "user_stop", None, "医生修订手动记录")
         return patient
 
     return e.mutation(
@@ -490,29 +525,50 @@ def review_dialogue(
     )
 
 
+class ResourceCheck(ResourceInput):
+    id: str = Field(min_length=1, max_length=100)
+    expire: Literal[False] = False
+
+
+class ResourceBatch(StrictBody):
+    checks: list[ResourceCheck] = Field(min_length=1, max_length=100)
+
+
+def verify_resource(con, identifier, body):
+    item = e.get(con, "resource", identifier)
+    if item["version"] != body.expected_version:
+        raise e.WorkflowError("资源已被更新，请刷新。", "VERSION_CONFLICT")
+    item.update(
+        status=body.status,
+        quantity=body.quantity,
+        version=item["version"] + 1,
+        verified_at=e.now(),
+        expires_at=e.now() if body.expire else e.deadline(8 * 60),
+    )
+    e.put(con, "resource", item)
+    e.audit(con, None, "resource", "核实诊所资源", item["name"] + " · " + item["status"])
+    return item
+
+
+@router.post("/resources/batch-check")
+def batch_resources(body: ResourceBatch, idempotency_key: str = Header(...)):
+    def action(con):
+        if len({x.id for x in body.checks}) != len(body.checks):
+            raise e.WorkflowError("同一资源不能重复提交。", "DUPLICATE_RESOURCE", 422)
+        if any(x.status == "available" and x.quantity < 1 for x in body.checks):
+            raise e.WorkflowError("可用资源的数量需要大于零。", "QUANTITY_REQUIRED", 422)
+        return {"resources": [verify_resource(con, x.id, x) for x in body.checks]}
+
+    return e.mutation("batch_resources", idempotency_key, body.model_dump(), action)
+
+
 @router.post("/resources/{identifier}")
 def update_resource(
     identifier: str, body: ResourceInput, idempotency_key: str = Header(...)
 ):
-    def action(con):
-        item = e.get(con, "resource", identifier)
-        if item["version"] != body.expected_version:
-            raise e.WorkflowError("资源已被更新，请刷新。", "VERSION_CONFLICT")
-        item.update(
-            status=body.status,
-            quantity=body.quantity,
-            version=item["version"] + 1,
-            verified_at=e.now(),
-            expires_at=e.now() if body.expire else e.deadline(8 * 60),
-        )
-        e.put(con, "resource", item)
-        e.audit(
-            con, None, "resource", "核实诊所资源", item["name"] + " · " + item["status"]
-        )
-        return item
-
     return e.mutation(
-        "resource:" + identifier, idempotency_key, body.model_dump(), action
+        "resource:" + identifier, idempotency_key, body.model_dump(),
+        lambda con: verify_resource(con, identifier, body),
     )
 
 

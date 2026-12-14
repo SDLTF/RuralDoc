@@ -48,6 +48,7 @@ class TaskInput(CareBody):
     due_at: str | None = None
     note: str = Field(default="", max_length=3000)
     hospital_id: str | None = Field(default=None, max_length=100)
+    manual_hospital: str = Field(default="", max_length=120)
 
 
 class TaskEvent(VersionedNote):
@@ -235,8 +236,9 @@ def quick_review(
             r["id"] for r in e.RESOURCES
         }:
             raise e.WorkflowError("请选择已支持的服务需求。", "UNKNOWN_RESOURCE", 422)
-        session = d.start(con, patient, "fixture")
-        if session["status"] == "red_flag":
+        from ruraldoc.runtime import clinic
+        session = d.start(con, patient, "live" if clinic() else "fixture")
+        if session["status"] != "active":
             return session
         if set(session["required_risks"]) != set(body.safety):
             raise e.WorkflowError(

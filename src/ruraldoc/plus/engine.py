@@ -782,9 +782,14 @@ def snapshot(con, patient=None):
     if patient and patient.get("referral_mode") == "real":
         from ruraldoc import geography
 
-        if not geography.catalog()["available"]:
+        if clinic() and (patient.get("origin_source") not in {"visit", "clinic"}
+                         or not geography.inside(patient.get("origin_coord"))
+                         or not geography.catalog()["available"]):
+            hospitals = []
+        elif not geography.catalog()["available"]:
             raise WorkflowError("真实路网资料未就绪。", "GEOGRAPHY_UNAVAILABLE", 503)
-        hospitals = geography.candidates(patient.get("origin_coord"), patient["needs"])
+        else:
+            hospitals = geography.candidates(patient.get("origin_coord"), patient["needs"])
     else:
         hospitals = sorted(rows(con, "hospital"), key=lambda item: item["id"])
     return (
@@ -1177,8 +1182,22 @@ def view(identifier):
             try:
                 check_plan(con, plan)
                 plan["stale"] = False
-            except WorkflowError:
+            except WorkflowError as reason:
                 plan["stale"] = True
+                plan["stale_reason"] = reason.message
+            if len(plans) > 1:
+                previous = plans[1]
+                old = {item["id"]: item["status"] for item in previous.get("local", [])}
+                changes = [item["name"] for item in plan.get("local", [])
+                           if item["id"] in old and old[item["id"]] != item["status"]]
+                reasons = []
+                if changes:
+                    reasons.append("资源状态变化：" + "、".join(changes))
+                if previous["revision"] != plan["revision"]:
+                    reasons.append(f"病历从第 {previous['revision']} 版更新至第 {plan['revision']} 版")
+                if previous.get("headline") != plan.get("headline"):
+                    reasons.append("上次建议：" + previous.get("headline", "") + "。本次：" + plan.get("headline", ""))
+                plan["change_note"] = "。".join(reasons)
         session = latest(con, identifier)
         if session:
             session.setdefault("routing", session_scope(session))

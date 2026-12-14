@@ -108,7 +108,8 @@ function newIntake(show = true) {
   state.safetyDraft = {};
   state.selectedTarget = null;
   state.realRouteData = null;
-  state.draft = {name_alias: "", age: "", sex: "未知", text: "", needs: [], urgency: "routine", transport: "unknown", pregnancy_status: "unknown", scenario_id: "general", referral_mode: "real", origin_coord: state.data.geography.default_origin};
+  const clinic=state.data.desktop?.profile==="clinic", location=clinic?state.data.desktop.origin_coord:null;
+  state.draft = {intake_mode:clinic && !state.data.model_configured?"manual":"guided", origin_source:location?"clinic":"unverified",name_alias: "", age: "", sex: "未知", text: "", needs: [], urgency: "routine", transport: "unknown", pregnancy_status: "unknown", scenario_id: "general", referral_mode: "real", origin_coord: clinic?location || null:state.data.geography.default_origin};
   localStorage.removeItem("plusPatient");
   if (show) navigate("intake");
 }
@@ -130,10 +131,12 @@ function patientRows(patients) {
 }
 
 function renderRecords() {
-  return `<section class="records-screen"><div class="section-line"><div><p class="eyebrow">接诊档案</p><h1 id="screenHeading" tabindex="-1">接诊记录</h1></div><button class="button primary" id="newCase">新建接诊</button></div><label class="label" for="recordSearch">查找患者</label><input id="recordSearch" type="search" placeholder="输入患者代称" value="${h(state.recordSearch || "")}"><div id="recordResults">${patientRows(state.data.encounters.filter(p => p.name_alias.includes(state.recordSearch || ""))) || '<p class="quiet-empty">没有匹配的记录。</p>'}</div></section>`;
+  return `<section class="records-screen directory"><div class="section-line"><h1 id="screenHeading" tabindex="-1">接诊记录</h1><button class="button primary" id="newCase">${rdIcon("plus",17)}新建接诊</button></div>
+    <label class="queue-find" for="recordSearch">${rdIcon("search",17)}<span class="sr-only">查找患者</span><input id="recordSearch" type="search" placeholder="输入患者代称" value="${h(state.recordSearch || "")}"></label><div id="recordResults">${patientRows(state.data.encounters.filter(p => p.name_alias.includes(state.recordSearch || ""))) || '<p class="quiet-empty">没有匹配的记录。</p>'}</div></section>`;
 }
 
 function renderReviewScreen() {
+  if (typeof localOnly==="function" && localOnly()) return '<p class="hint">本机记录模式下，使用现场复核保存本次评估。</p>'+careButton("quick-review","现场复核");
   const session = state.view?.dialogue;
   if (!session || session.status === "active") return `<div class="notice">问诊仍在进行，请先完成信息收集或交由医生接管。</div><button class="button primary" data-route="interview">返回问诊</button>`;
   if (session.status === "red_flag") return `<div class="notice critical">已发现危险信号，请先由现场医护评估。</div><button class="button danger-button" data-action="run">生成急救协调记录</button>`;
@@ -172,7 +175,7 @@ function currentReferral() {
 
 function renderReferralActions() {
   const plan = state.view?.plan;
-  if (state.view?.patient.referral_mode === "real") return `<section class="care-contract"><h2>转诊协调进展</h2><p class="hint">联系医院后记录接收条件、有效时间和转运核实结果。</p>${careButton("referral-new","建立真实院区协调任务","","button primary")}<div class="care-spaced">${state.view.care.tasks.filter(t=>t.kind==="referral").map(t=>careTaskRow(t)).join("")}</div></section>`;
+  if (state.view?.patient.referral_mode === "real") return `<section class="care-contract"><h2>转诊协调进展</h2><p class="hint">联系医院后记录接收条件、有效时间和转运核实结果。</p>${careButton("referral-new","新建转诊协调","","button primary")}<div class="care-spaced">${state.view.care.tasks.filter(t=>t.kind==="referral" || t.rejected_task_id).map(t=>careTaskRow(t)).join("")}</div></section>`;
   if (!plan) return "";
   const ref = currentReferral();
   if (ref) return renderReferral(ref);

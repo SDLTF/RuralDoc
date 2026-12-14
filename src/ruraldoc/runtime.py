@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
-VERSION = "0.6.0"
+VERSION = "0.7.2"
 
 
 def desktop():

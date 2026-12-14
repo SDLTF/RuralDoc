@@ -26,13 +26,24 @@ function workspaceNext(view) {
 }
 
 function workspaceQueueRows() {
-  const patients=(state.data.encounters || []).filter(p=>p.name_alias.includes(state.queueSearch || ""));
-  const statuses={active:"问诊中",ready:"待复核",needs_review:"待接管",reviewed:"已复核",red_flag:"危险信号"};
-  return patients.map(p=>`<button class="queue-patient ${p.id===state.view?.patient.id?"selected":""}" data-patient="${h(p.id)}" ${p.id===state.view?.patient.id?'aria-current="true"':""}><span class="queue-person"><strong>${h(p.name_alias)}</strong><small>${h(p.sex)} · ${h(p.age)} 岁</small></span><span class="queue-status ${p.dialogue_guard?.status==="red_flag"?"risk-critical":""}">${h(statuses[p.dialogue_guard?.status] || "已建档")}</span><time>${date(p.created_at)}</time></button>`).join("") || '<p class="queue-empty">没有匹配的接诊记录</p>';
+  const patients=activeVisits().filter(p=>p.name_alias.includes(state.queueSearch || ""));
+  if (!patients.length) return `<p class="queue-empty">${rdIcon("people",25)}${state.queueSearch?"没有匹配的接诊":"暂无进行中的接诊"}</p>`;
+  return patients.map(p=>{
+    const selected=p.id===state.view?.patient.id, info=visitState(p);
+    return `<button class="queue-patient ${selected?"selected":""}" data-patient="${h(p.id)}" data-resume="${info.resume}" ${selected?'aria-current="true"':""}>
+      <span class="queue-person"><strong>${h(p.name_alias)}</strong><small>${h(p.sex)} · ${h(p.age)} 岁</small></span>
+      <span class="queue-status ${info.rank===0?"risk-critical":""}">${h(info.label)}</span><time>${date(p.created_at)}</time></button>`;
+  }).join("");
 }
 
 function renderWorkspaceQueue() {
-  return `<div class="queue-heading"><strong>接诊队列</strong><span>${state.data.encounters.length}</span></div><button class="button primary queue-new" data-new-case>＋ 新建接诊</button><label class="sr-only" for="queueSearch">查找患者代称</label><input id="queueSearch" type="search" placeholder="查找患者代称" value="${h(state.queueSearch || "")}"><div id="queueResults">${workspaceQueueRows()}</div><div class="queue-bottom"><button class="text-button" data-route="records">查看全部接诊记录</button>${careButton("actor",state.data.care?.clinician.name || "本机医生","","text-button")}</div>`;
+  return `<div class="queue-heading"><strong>接诊队列</strong><span>${activeVisits().length}</span></div>
+    <button class="button secondary queue-new" data-new-case>${rdIcon("plus",17)}新建接诊</button>
+    <label class="queue-find" for="queueSearch">${rdIcon("search",16)}<span class="sr-only">查找患者代称</span>
+      <input id="queueSearch" type="search" placeholder="搜索患者" value="${h(state.queueSearch || "")}"></label>
+    <div id="queueResults">${workspaceQueueRows()}</div>
+    <div class="queue-bottom"><button class="text-button" data-route="records">${rdIcon("clock",16)}全部接诊记录</button>
+    <button class="text-button" data-care="actor">${rdIcon("person",16)}${h(state.data.care?.clinician.name || "本机医生")}</button></div>`;
 }
 
 function renderWorkspaceIdentity() {
@@ -40,7 +51,7 @@ function renderWorkspaceIdentity() {
   const p=state.view?.patient || state.draft;
   if (!p) return "";
   const page=currentPage(), section=["tasks","careplan","referral"].includes(page)?"tasks":page==="profile"?"profile":"workspace";
-  return `<div class="workspace-patient-head"><div class="patient-avatar" aria-hidden="true">${h((p.name_alias || "新").slice(0,1))}</div><div><h1 id="screenHeading" tabindex="-1">${h(p.name_alias || "新建接诊")}</h1><p>${p.age===""?"基本信息待填写":h(p.sex)+" · "+h(p.age)+" 岁"}${state.view?"<span>本次接诊 · "+date(p.created_at)+"</span>":""}</p></div><div class="patient-head-status">${state.view?careBadge(state.view.patient.dialogue_guard?.status==="red_flag"?"危险信号 · 待处置":state.view.care.status==="completed"?"接诊已结束":state.view.care.mode==="manual"?"人工处置":"接诊中",state.view.patient.dialogue_guard?.status==="red_flag"):careBadge("未保存草稿")}<button class="text-button mobile-assistant" data-workspace="assistant">查看助手</button><button class="text-button mobile-queue" data-history>切换患者</button></div></div>${state.view?`<nav class="workspace-tabs" aria-label="当前患者">${[["workspace","本次接诊"],["tasks","安排与随访"],["profile","历次记录"]].map(([route,label])=>`<button data-route="${route}" ${section===route?'aria-current="page"':""}>${label}${route==="tasks"?` <span>${state.view.care.tasks.filter(t=>!careDone(t)).length}</span>`:""}</button>`).join("")}<button class="text-button" data-detail="summary">导出与摘要</button></nav>`:""}`;
+  return `<div class="workspace-patient-head"><div class="patient-avatar" aria-hidden="true">${rdIcon(state.view?"person":"addPerson",23)}</div><div><h1 id="screenHeading" tabindex="-1">${h(state.view?p.name_alias:"新建接诊")}</h1><p>${state.view?h(p.sex)+" · "+h(p.age)+" 岁":p.patient_id?"复诊 · 已关联患者档案":p.scenario_id && !["general","custom"].includes(p.scenario_id)?"练习病例":"填写本次就诊信息"}${state.view?"<span>本次接诊 · "+date(p.created_at)+"</span>":""}</p></div><div class="patient-head-status">${state.view?careBadge(state.view.patient.dialogue_guard?.status==="red_flag"?"危险信号 · 待处置":state.view.care.status==="completed"?"接诊已结束":state.view.care.mode==="manual"?"人工处置":"接诊中",state.view.patient.dialogue_guard?.status==="red_flag"):careBadge("草稿")}<button class="text-button mobile-assistant" data-workspace="assistant">查看助手</button><button class="text-button mobile-queue" data-history>切换患者</button></div></div>${state.view?`<nav class="workspace-tabs" aria-label="当前患者">${[["workspace","本次接诊"],["tasks","安排与随访"],["profile","历次记录"]].map(([route,label])=>`<button data-route="${route}" ${section===route?'aria-current="page"':""}>${label}${route==="tasks"?` <span>${state.view.care.tasks.filter(t=>!careDone(t)).length}</span>`:""}</button>`).join("")}<button class="text-button" data-detail="summary">导出与摘要</button></nav>`:""}`;
 }
 
 function workspaceFacts(view) {
@@ -57,23 +68,43 @@ function renderWorkspaceRecord() {
   const view=state.view, p=view.patient, facts=workspaceFacts(view);
   const canonicalChief=facts.find(f=>["complaint","chief_complaint"].includes(f.id));
   const rows=facts.filter(f=>!["complaint","chief_complaint"].includes(f.id));
-  return `<section class="record-sheet"><div class="section-line"><h2>本次病历</h2>${careButton("fact-new","＋ 补充记录","","text-button")}</div><div class="chief-complaint"><div class="record-label">主诉与就诊经过${canonicalChief?careButton("fact-edit","修订",canonicalChief.id,"text-button"):""}</div><p class="preserve-lines">${h(canonicalChief?.value || p.text)}</p><small>${canonicalChief?h(careFactStatus(canonicalChief)):"接诊时录入"}</small></div><dl class="workspace-facts">${rows.map(f=>`<div class="workspace-fact ${f.status==="conflicting"?"fact-conflict":""}"><dt>${h(f.label)}</dt><dd><p class="preserve-lines">${h(f.value)}</p><small>${h(f.fromDialogue?"问答提取 · 待医生核实":(careLabels[f.source] || f.source)+" · "+careFactStatus(f))}${f.fromDialogue && f.status==="unknown"?" · 未知":""}</small></dd><div>${careButton("fact-edit",f.confirmed?"修订":"核实",f.id,"text-button")}</div></div>`).join("") || '<div class="empty-record">问诊中收集到的信息会记录在这里，也可以直接补充现场所见。</div>'}</dl><div class="record-links"><button class="text-button" data-detail="conversation">原始问答</button><button class="text-button" data-detail="record-history">修订记录</button><button class="text-button" data-detail="timeline">操作记录</button>${currentPage()!=="intake"?'<button class="text-button" data-route="intake">基本信息</button>':""}</div></section>`;
+  const conflicts=(view.care.agent_state?.dialogue_conflicts || []).map(x=>`<div class="record-conflict"><strong>${h(agentFactLabel(x.field))} · 记录冲突</strong><p>原记录 · ${h(x.confirmed.quote)}</p><p>新回答 · ${h(x.proposed.quote)}</p>${careButton("fact-edit","核实差异",x.field,"text-button")}</div>`).join("");
+  return `<section class="record-sheet"><div class="section-line"><h2>本次病历</h2>${careButton("fact-new","＋ 补充记录","","text-button")}</div>${conflicts}<div class="chief-complaint"><div class="record-label">主诉与就诊经过${canonicalChief?careButton("fact-edit","修订",canonicalChief.id,"text-button"):""}</div><p class="preserve-lines">${h(canonicalChief?.value || p.text)}</p><small>${canonicalChief?h(careFactStatus(canonicalChief)):"接诊时录入"}</small></div><dl class="workspace-facts">${rows.map(f=>`<div class="workspace-fact ${f.status==="conflicting"?"fact-conflict":!f.confirmed || f.status==="unknown"?"fact-pending":"fact-verified"}"><dt>${h(f.label)}</dt><dd><p class="preserve-lines">${h(f.value)}</p><small>${h(f.fromDialogue?"问答提取 · 待医生核实":(careLabels[f.source] || f.source)+" · "+careFactStatus(f))}${f.fromDialogue && f.status==="unknown"?" · 未知":""}</small></dd><div>${careButton("fact-edit",f.confirmed?"修订":"核实",f.id,"text-button")}</div></div>`).join("") || '<div class="empty-record">问诊中收集到的信息会记录在这里，也可以直接补充现场所见。</div>'}</dl><div class="record-links"><button class="text-button" data-detail="conversation">原始问答</button><button class="text-button" data-detail="record-history">修订记录</button><button class="text-button" data-detail="timeline">操作记录</button>${currentPage()!=="intake"?'<button class="text-button" data-route="intake">基本信息</button>':""}</div></section>`;
 }
 
 function renderWorkspaceActions() {
   const plan=state.view.plan;
   if (!plan?.actions?.length) return "";
   const stale=plan.stale;
-  return `<section class="record-sheet" id="workspaceActions"><div class="section-line"><h2>${stale?"此前处置建议":"处置安排"}</h2><button class="text-button" data-detail="decision">判断与依据</button></div>${stale?'<p class="section-note">资料已变化。以下建议与核对结果作为历史保留，需重新生成后确认。</p>':""}${plan.actions.map(a=>`<article class="workspace-action"><div><strong>${h(a.title)}</strong><p>${h(a.reason || a.conditions.join("；"))}</p>${a.review_note?`<small>医生记录：${h(a.review_note)}</small>`:""}</div>${a.status==="proposed"&&!stale?careButton("action-review",a.kind==="verify"?"记录核实":agentActionBlocked(plan,a)?"查看待处理项":"确认安排",a.id,"text-button"):careBadge(({accepted:"已确认",verified:"已核实",dismissed:"暂不采用",proposed:"需重新核实"})[a.status] || a.status,stale)}</article>`).join("")}</section>`;
+  return `<section class="record-sheet" id="workspaceActions"><div class="section-line"><h2>${stale?"此前处置建议":"处置安排"}</h2><button class="text-button" data-detail="decision">判断与依据</button></div>${stale?'<p class="section-note">${h(plan.stale_reason || "资料已变化。")}以下建议与核对结果作为历史保留，需重新生成后确认。</p>':""}${plan.change_note?`<p class="section-note">${h(plan.change_note)}</p>`:""}${plan.actions.map(a=>`<article class="workspace-action"><div><strong>${h(a.title)}</strong><p>${h(a.reason || a.conditions.join("；"))}</p>${a.review_note?`<small>医生记录：${h(a.review_note)}</small>`:""}</div>${a.status==="proposed"&&!stale?careButton("action-review",a.kind==="verify"?"记录核实":agentActionBlocked(plan,a)?"查看待处理项":"确认安排",a.id,"text-button"):careBadge(({accepted:"已确认",verified:"已核实",dismissed:"暂不采用",proposed:"需重新核实"})[a.status] || a.status,stale)}</article>`).join("")}</section>`;
+}
+
+function assistantHeading(view) {
+  const status=view?.care.mode==="manual"?"人工处置":localOnly()?"本机记录":(view?.dialogue?.mode || view?.run?.mode || state.mode)==="fixture"?"本地回放":"辅助接诊";
+  return `<div class="assistant-heading"><span class="assistant-symbol">${rdIcon("spark",21)}</span><strong>接诊助手</strong><span class="assistant-presence">${status}</span></div>`;
+}
+
+function intakeAssistant() {
+  const mode=state.draft?.intake_mode || "guided";
+  const next={quick:["现场复核","逐项核实风险和服务需求，保留不确定项。"],manual:["手动记录","医生补充记录，系统保留本机风险提示。"],guided:["引导问诊","根据已记录的内容，逐步补充需要核实的信息。"]};
+  const steps=[["记录主诉","按患者原话记录症状、持续时间和已有检查。"],next[mode] || next.guided,["安排后续","记录处置、转诊或随访安排。"]];
+  return `<aside class="workspace-assistant intake-help" id="workspaceAssistant" aria-label="接诊助手">
+    ${assistantHeading(null)}
+    <ol>${steps.map(([title,detail],index)=>`<li><span>${index+1}</span><div><h3>${title}</h3><p>${detail}</p></div></li>`).join("")}</ol>
+    ${state.data.desktop?.profile==="clinic"?'<div class="intake-tip">不清楚的信息可以保留为未知。</div>':`<button class="case-example" data-detail="examples">${rdIcon("guide")}选择练习病例${rdIcon("right",16)}</button>`}
+  </aside>`;
 }
 
 function renderWorkspaceAssistant() {
   const next=workspaceNext(state.view), view=state.view, button=(label,attrs)=>`<button class="button primary" ${attrs}>${label}</button>`;
+  if (!view) return intakeAssistant();
   let body="";
-  if (next.kind==="interview") body=renderDialogue();
+  if (next.kind==="interview" && view.patient.intake_mode==="quick") body=`<div class="assistant-next"><h2>快速接诊</h2><p>请逐项核实本次风险，保留所有未知情况。</p>${state.workspaceForm?.intent?.care==="quick-review" && state.workspaceForm.owner===view.patient.id?"":careButton("quick-review","现场复核","","button primary")}</div>`;
+  else if (localOnly() && ["start","interview","generate","failed","stale","review"].includes(next.kind)) body=`<div class="assistant-next"><h2>本机接诊</h2><p>未启用云端模型。当前记录已保留，可由医生继续处置。</p>${careButton("mode","转为人工处置","","button primary")}<button class="text-button" data-detail="settings">配置模型</button></div>`;
+  else if (next.kind==="interview") body=renderDialogue();
   else {
     const ctas={
-      critical:()=>button(next.action==="referral"?"查看转诊安排":"生成急救协调记录",next.action==="referral"?'data-route="referral"':'data-action="run"'),
+      critical:()=>localOnly() || view.care.mode==="manual"?button("查看转诊安排",'data-route="referral"'):button(next.action==="referral"?"查看转诊安排":"生成急救协调记录",next.action==="referral"?'data-route="referral"':'data-action="run"'),
       closed:()=>careButton("close","恢复本次接诊","","button secondary"),
       manual:()=>careButton("task-new","安排接诊任务","","button primary"),
       fact:()=>careButton("fact-edit","核实这项记录",next.id,"button primary"),
@@ -81,7 +112,7 @@ function renderWorkspaceAssistant() {
       review:()=>currentPage()==="review"?'<p class="hint">完成本页复核表单后，即可提交并生成建议。</p>':button("核实问诊记录",'data-route="review"'),
       stale:()=>next.needsReview?careButton("quick-review","核实当前记录","","button primary"):button("重新生成建议",'data-action="replan"'),
       failed:()=>button("重新生成建议",'data-action="run"'),
-      blocked:()=>button("查看待处理问题",'data-detail="decision"'),
+      blocked:()=>button("查看待处理问题",'data-detail="decision"')+(view.plan.agent_review?.status==="unavailable"?button("重新研判",'data-action="run"'):""),
       plan:()=>button(view.plan.actions?.some(a=>a.status==="proposed")?"查看待确认安排":"记录执行进展",view.plan.actions?.some(a=>a.status==="proposed")?'data-workspace="actions"':'data-route="tasks"'),
       generate:()=>button("生成处置建议",'data-action="run"'),
       start:()=>button("开始问诊",'data-action="dialogue-start"'),
@@ -90,7 +121,7 @@ function renderWorkspaceAssistant() {
   }
   const d=view?.dialogue, last=d?.messages?.filter(m=>m.role==="assistant").at(-1);
   const gaps=d?.decision_state?.gaps || [], tasks=(view?.care.tasks || []).filter(t=>!careDone(t));
-  return `<aside class="workspace-assistant" id="workspaceAssistant" aria-label="接诊助手"><div class="assistant-heading"><span class="assistant-symbol" aria-hidden="true">✳</span><strong>接诊助手</strong><span class="assistant-presence">${view?.care.mode==="manual"?"人工处置":(view?.dialogue?.mode || view?.run?.mode || state.mode)==="fixture"?"本地回放":"辅助接诊"}</span></div>${body}${next.kind==="interview"&&last?.purpose?`<details class="assistant-details"><summary>为什么问这一项</summary><p>${h(last.purpose)}</p></details>`:""}${view?`<div class="assistant-context">${gaps.length?`<button class="text-button" data-detail="decision">查看 ${gaps.length} 项待核实信息</button>`:""}${tasks.length?`<button class="text-button" data-route="tasks">${tasks.length} 项安排正在跟进</button>`:""}<button class="text-button" data-detail="decision">判断依据与核对结果</button></div><div class="assistant-secondary">${!["critical","closed"].includes(next.kind)?careButton("mode",view.care.mode==="manual"?"恢复辅助接诊":"转为人工处置","","text-button"):""}${view.dialogue && !["critical","interview","closed"].includes(next.kind)?'<button class="text-button risk-critical" data-action="report-risk">报告危险信号</button>':""}</div>`:'<div class="assistant-context"><p>记录患者原话即可开始；不清楚的信息可以保留为未知。</p><button class="text-button" data-detail="examples">使用演示病例</button></div>'}</aside>`;
+  return `<aside class="workspace-assistant" id="workspaceAssistant" aria-label="接诊助手">${assistantHeading(view)}${body}${renderCaseDesk(view)}${next.kind==="interview"&&last?.purpose?`<details class="assistant-details"><summary>为什么问这一项</summary><p>${h(last.purpose)}</p></details>`:""}<div class="assistant-context">${gaps.length?`<button class="text-button" data-detail="decision">查看 ${gaps.length} 项待核实信息</button>`:""}${tasks.length?`<button class="text-button" data-route="tasks">${tasks.length} 项安排正在跟进</button>`:""}<button class="text-button" data-detail="decision">判断依据与核对结果</button></div><div class="assistant-secondary">${!["critical","closed"].includes(next.kind) && !(localOnly() && (view.care.mode==="manual" || body.includes("配置模型")))?careButton("mode",view.care.mode==="manual"?"恢复辅助接诊":"转为人工处置","","text-button"):""}${view.dialogue && !["critical","closed"].includes(next.kind) && (next.kind!=="interview" || view.patient.intake_mode==="quick" || localOnly())?'<button class="text-button risk-critical" data-action="report-risk">报告危险信号</button>':""}</div></aside>`;
 }
 
 function renderWorkspaceTasks() {
@@ -106,19 +137,12 @@ function renderWorkspaceHistory() {
 function renderWorkspace() {
   const page=currentPage();
   let record;
-  if (!state.view) record=`<section class="record-sheet"><div class="section-line"><h2>记录本次就诊</h2><span class="hint">输入会自动保留为草稿</span></div>${renderPatientEditor()}</section>`;
+  if (!state.view) record=`<section class="record-sheet new-record"><div class="section-line"><h2>${rdIcon("visits",21)}接诊记录</h2><span class="hint">${rdIcon("manual",15)}草稿自动保存</span></div>${renderPatientEditor()}</section>`;
   else if (page==="referral") record=`<section class="record-sheet workspace-referral"><div class="section-line"><h2>医院与转诊安排</h2><button class="text-button" data-route="tasks">返回安排</button></div>${renderHospitals()}${renderReferralActions()}</section>`;
   else if (["tasks","careplan"].includes(page)) record=renderWorkspaceTasks();
   else if (page==="profile") record=renderWorkspaceHistory();
   else record=`${page==="intake"?`<section class="record-sheet"><div class="section-line"><h2>基本信息</h2><button class="text-button" data-route="workspace">返回病历</button></div>${renderPatientEditor()}</section>`:""}${page==="review"?`<section class="record-sheet"><div class="section-line"><h2>核实问诊记录</h2><button class="text-button" data-route="workspace">返回病历</button></div>${renderReviewScreen()}</section>`:""}${renderWorkspaceRecord()}${renderWorkspaceActions()}`;
-  return `<div class="workspace-grid ${page==="referral"?"workspace-map-view":""}"><div class="workspace-record" id="workspaceRecord">${renderWorkspaceForm()}${record}<p class="draft-status" id="careDraftStatus" role="status">${h(state.careDraftMessage || "记录保存在本机工作站")}</p></div>${renderWorkspaceAssistant()}</div>`;
-}
-
-function renderWorkspaceHome(followups=false) {
-  const tasks=careOrder(careOpen().filter(t=>!followups || t.kind==="followup"));
-  const filter=followups && !["all","overdue"].includes(state.careFilter)?"all":state.careFilter || "all", items=tasks.filter(t=>filter==="all" || (filter==="overdue"?careDue(t):t.kind===filter));
-  const draft=unfinishedIntake();
-  return `<section class="workspace-home"><div class="home-heading"><div><p class="eyebrow">${h(state.data.care?.clinician.name || "本机医生")} · 工作台</p><h1 id="screenHeading" tabindex="-1">${followups?"随访与持续照护":"接诊工作台"}</h1><p>${tasks.length?`${tasks.length} 项待办，${tasks.filter(careDue).length} 项已到跟进时间。`:"暂无待办，可以开始一次新的接诊。"}</p></div>${draft?'<button class="button primary" data-action="resume-intake">继续接诊草稿</button>':'<button class="button primary" data-new-case>＋ 新建接诊</button>'}</div><div class="home-columns"><section class="record-sheet"><div class="section-line"><h2>${followups?"待跟进的随访":"待办事项"}</h2><select id="careFilter" aria-label="筛选任务">${careOpt(followups?{all:"全部随访",overdue:"已到跟进时间"}:{all:"全部任务",overdue:"已到跟进时间",check:"检查",treatment:"处置",review:"复核",referral:"转诊",followup:"随访"},filter)}</select></div>${items.map(t=>careTaskRow(t,true)).join("") || careEmpty("当前筛选下没有待办事项。")}</section><section class="record-sheet"><div class="section-line"><h2>最近接诊</h2><button class="text-button" data-route="records">全部</button></div>${patientRows(state.data.encounters.slice(0,6)) || careEmpty("暂无接诊记录")}</section></div></section>`;
+  return `<div class="workspace-grid ${page==="referral"?"workspace-map-view":""}"><div class="workspace-record" id="workspaceRecord">${renderWorkspaceForm()}${record}<p class="draft-status" id="careDraftStatus" role="status">${h(state.careDraftMessage || "记录保存在本机工作站")}</p></div><div id="splitter" role="separator" tabindex="0" aria-label="调整接诊助手宽度" aria-orientation="vertical" aria-valuemin="24" aria-valuemax="55"></div>${renderWorkspaceAssistant()}</div>`;
 }
 
 /* Drafts are scoped to encounter, revision and the edited entity version. */
@@ -166,7 +190,7 @@ function workspaceRestoreForm() {
     if (["checkbox","radio"].includes(e.type)) e.checked=v.checked;else e.value=v.value;
   }
   if ($("#ceStatus")) careEventFields();
-  if ($("#ctKind")) {const referral=careValue("ctKind")==="referral";$("#ctHospitalField").hidden=!referral;$("#ctHospital").required=referral;}
+  if ($("#ctKind")) updateHospitalFields();
 }
 
 async function workspaceSubmitForm() {

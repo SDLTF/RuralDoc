@@ -59,10 +59,14 @@ function renderCarePlans() {
 function renderCareProfiles() {
   const profiles=state.data.care?.profiles || [];
   const q=state.profileSearch || "";
-  return `<section class="care-screen">${careTitle("患者档案","同一患者的多次接诊、长期目标和待办事项集中查看。")}${careInput("profileSearch","查找患者代称",q,"search")}${profiles.filter(p=>p.name_alias.includes(q)).map(p=>{
+  return `<section class="care-screen directory">
+    <div class="section-line"><h1 id="screenHeading" tabindex="-1">患者档案</h1>
+    <button class="button primary" data-new-case>${rdIcon("plus",17)}新建接诊</button></div>
+    <label class="queue-find" for="profileSearch">${rdIcon("search",17)}<span class="sr-only">查找患者代称</span>
+    <input type="search" id="profileSearch" placeholder="查找患者代称" value="${h(q)}"></label>${profiles.filter(p=>p.name_alias.includes(q)).map(p=>{
     const visits=state.data.encounters.filter(e=>e.patient_id===p.id);
     const tasks=careOpen().filter(t=>t.patient_id===p.id);
-    return `<button class="record-row" data-care="profile-open" data-id="${h(visits[0]?.id)}"><span class="record-person"><strong>${h(p.name_alias)}</strong><small>${h(p.sex)} · ${visits.length} 次接诊</small></span><span class="record-status">${tasks.length} 项待办</span><time>${date(visits[0]?.created_at)}</time><span>→</span></button>`;
+    return `<button class="record-row" data-care="profile-open" data-id="${h(visits[0]?.id)}"><span class="person-emblem">${rdIcon("person")}</span><span class="record-person"><strong>${h(p.name_alias)}</strong><small>${h(p.sex)} · ${visits.length} 次接诊</small></span><span class="record-status">${tasks.length?tasks.length+" 项待办":"暂无待办"}</span><time>最近接诊 · ${date(visits[0]?.created_at)}</time>${rdIcon("right",16)}</button>`;
   }).join("") || careEmpty("暂无匹配的患者档案")}</section>`;
 }
 
@@ -122,11 +126,20 @@ function careNeedChoices() {
 function openCareTask(kind="check") {
   const p=state.view.patient;
   const hospitals=state.data.geography.hospitals || [];
-  careDialog("安排接诊任务",`${careSelect("ctKind","任务类型",{check:"检查",treatment:"处置",review:"复核",referral:"转诊协调",followup:"随访"},kind)}${careInput("ctTitle","任务内容","","text",'required minlength="2" maxlength="160"')}${careInput("ctOwner","负责人",state.data.care.clinician.name,"text",'required maxlength="80"')}${careInput("ctDue","安排或下次跟进时间",careLocal(),"datetime-local","required")}<div id="ctHospitalField" ${kind!=="referral"?"hidden":""}>${careSelect("ctHospital","拟联系的真实院区",{"":"请选择",...Object.fromEntries(hospitals.map(h=>[h.id,h.name]))},"")}<p class="hint">本机记录联系结果，需要医生自行联系接收方。</p></div>${careText("ctNote","执行条件 / 注意事项","",'maxlength="3000"')}`,async()=>{
-    await api(`/care/encounters/${p.id}/tasks`,{expected_revision:p.revision,kind:careValue("ctKind"),title:careValue("ctTitle"),owner:careValue("ctOwner"),due_at:careISO("ctDue"),note:careValue("ctNote"),hospital_id:careValue("ctKind")==="referral"?careValue("ctHospital"):null});
+  careDialog("安排接诊任务",`${careSelect("ctKind","任务类型",{check:"检查",treatment:"处置",review:"复核",referral:"转诊协调",followup:"随访"},kind)}${careInput("ctTitle","任务内容","","text",'required minlength="2" maxlength="160"')}${careInput("ctOwner","负责人",state.data.care.clinician.name,"text",'required maxlength="80"')}${careInput("ctDue","安排或下次跟进时间",careLocal(),"datetime-local","required")}<div id="ctHospitalField" ${kind!=="referral"?"hidden":""}>${careSelect("ctHospital","拟联系的真实院区",{"":"请选择",manual:"手工登记接收单位",...Object.fromEntries(hospitals.map(h=>[h.id,h.name]))},"")}${careInput("ctManual","接收单位名称（仅手工登记时填写）","","text",'maxlength="120"')}<p class="hint">未收录的院区可手工登记，不参与距离估算。请自行联系接收方。</p></div>${careText("ctNote","执行条件 / 注意事项","",'maxlength="3000"')}`,async()=>{
+    await api(`/care/encounters/${p.id}/tasks`,{expected_revision:p.revision,kind:careValue("ctKind"),title:careValue("ctTitle"),owner:careValue("ctOwner"),due_at:careISO("ctDue"),note:careValue("ctNote"),hospital_id:careValue("ctKind")==="referral" && careValue("ctHospital")!=="manual"?careValue("ctHospital") || null:null,manual_hospital:careValue("ctKind")==="referral" && careValue("ctHospital")==="manual"?careValue("ctManual"):""});
     await careReload("tasks",p.id);
   });
-  $("#ctHospital").required=kind==="referral";
+  updateHospitalFields();
+}
+
+function updateHospitalFields() {
+  const referral=careValue("ctKind")==="referral";
+  $("#ctHospitalField").hidden=!referral;
+  $("#ctHospital").required=referral;
+  const manual=referral && careValue("ctHospital")==="manual";
+  $("#ctManual").required=manual;
+  $("#ctManual").closest(".field").hidden=!manual;
 }
 
 function openCareTaskEvent(id) {
@@ -136,10 +149,10 @@ function openCareTaskEvent(id) {
   if(careDone(t)) {careDialog(t.title,history,null);return;}
   const standard={pending:["in_progress","waiting","completed","cancelled"],in_progress:["waiting","completed","cancelled"],waiting:["in_progress","completed","cancelled"]};
   const referral={pending:["contacted","cancelled"],contacted:["accepted","rejected","cancelled"],accepted:["departed","contacted","cancelled"],departed:["arrived"],arrived:["completed"]};
-  const steps=(t.kind==="referral"?referral:standard)[t.status] || [];
+  const steps=((t.kind==="referral"?referral:standard)[t.status] || []).filter(s=>!t.rejected_task_id || s!=="cancelled");
   const labels={...careLabels,contacted:t.status==="accepted"?"重新联系确认":"已联系 / 待回复",completed:["check","followup"].includes(t.kind)?"录入结果 / 完成此次随访":"记录完成"};
   const medicine=state.data.resources.find(r=>r.id===t.resource_id)?.kind==="medicine";
-  careDialog(t.title,`${history}${careSelect("ceStatus","记录当前进展",Object.fromEntries(steps.map(s=>[s,labels[s]])),steps[0])}${careText("ceNote",["check","followup"].includes(t.kind)?"检查结果 / 随访反馈 / 进展说明":"实际执行、联系结果与条件核实")}${careInput("ceDue","下次跟进时间",careLocal(t.due_at),"datetime-local")}<div id="ceReceipt" hidden>${careInput("ceContact","接收方联系人","","text",'maxlength="120"')}${careInput("ceUntil","本次接收确认有效至",careLocal(),"datetime-local")}</div><label id="ceTransport" class="check" hidden><input type="checkbox" id="ceTransportConfirm">医生已核实患者情况及转运条件</label>${medicine?careInput("ceQuantity","实际使用数量（完成处置时填写）","","number",'min="1" max="100000"'):""}${["check","followup"].includes(t.kind)?careSelect("ceSource","结果 / 反馈来源",{result:"检查报告",clinician:"医生观察",patient:"患者反馈",family:"家属反馈"},t.kind==="followup"?"family":"result"):""}`,async()=>{
+  careDialog(t.title,`${t.rejected_task_id?`<p>${h(t.note)}</p>`:""}${history}${careSelect("ceStatus","记录当前进展",Object.fromEntries(steps.map(s=>[s,labels[s]])),steps[0])}${careText("ceNote",t.rejected_task_id?"重新协调结果与患者去向（完成前必填）":["check","followup"].includes(t.kind)?"检查结果 / 随访反馈 / 进展说明":"实际执行、联系结果与条件核实")}${careInput("ceDue","下次跟进时间",careLocal(t.due_at),"datetime-local")}<div id="ceReceipt" hidden>${careInput("ceContact","接收方联系人","","text",'maxlength="120"')}${careInput("ceUntil","本次接收确认有效至",careLocal(),"datetime-local")}</div><label id="ceTransport" class="check" hidden><input type="checkbox" id="ceTransportConfirm">医生已核实患者情况及转运条件</label>${medicine?careInput("ceQuantity","实际使用数量（完成处置时填写）","","number",'min="1" max="100000"'):""}${["check","followup"].includes(t.kind)?careSelect("ceSource","结果 / 反馈来源",{result:"检查报告",clinician:"医生观察",patient:"患者反馈",family:"家属反馈"},t.kind==="followup"?"family":"result"):""}`,async()=>{
     const updatedTask=await api(`/care/tasks/${t.id}/events`,{expected_version:t.version,status:careValue("ceStatus"),note:careValue("ceNote"),due_at:careISO("ceDue"),contact:careValue("ceContact"),valid_until:careISO("ceUntil"),transport_confirmed:$("#ceTransportConfirm").checked,source:$("#ceSource")?.value || "result",quantity:medicine&&careValue("ceQuantity")?Number(careValue("ceQuantity")):null});
     if(state.view?.patient.id===t.encounter_id && updatedTask.encounter_id!==t.encounter_id) await loadPatient(updatedTask.encounter_id,"tasks");
     else await careReload("tasks",t.encounter_id);
@@ -199,7 +212,7 @@ function openCareTrial() {
   if(!state.view) {toast("先打开一次接诊，再记录可用性试用结果。",true);return;}
   const p=state.view.patient;
   closeDetail();
-  careDialog("记录医生试用结果",`${careInput("cuScenario","试用场景","","text",'required minlength="2" maxlength="160"')}${careInput("cuVariant","测试版本 / 对照组","v0.5.0","text",'required maxlength="80"')}${careInput("cuDuration","实际完成耗时（秒）","","number",'required min="0" max="86400"')}${careInput("cuRepeated","重复提问次数","","number",'required min="0" max="1000"')}${careInput("cuErrors","关键错误次数","","number",'required min="0" max="1000"')}${careSelect("cuCorrection","医生修订是否传入后续判断",{"":"请选择",yes:"已核实传入",no:"未传入或未验证"},"")}${careSelect("cuCompleted","是否完成场景",{"":"请选择",yes:"完成",no:"未完成"},"")}${careText("cuNote","观察记录与问题")}`,async()=>{await api("/care/trials",{encounter_id:p.id,scenario:careValue("cuScenario"),variant:careValue("cuVariant"),duration_seconds:Number(careValue("cuDuration")),repeated_questions:Number(careValue("cuRepeated")),critical_errors:Number(careValue("cuErrors")),corrections_applied:careValue("cuCorrection")==="yes",completed:careValue("cuCompleted")==="yes",note:careValue("cuNote")});});
+  careDialog("记录医生试用结果",`${careInput("cuScenario","试用场景","","text",'required minlength="2" maxlength="160"')}${careInput("cuVariant","测试版本 / 对照组","v"+state.data.version,"text",'required maxlength="80"')}${careInput("cuDuration","实际完成耗时（秒）","","number",'required min="0" max="86400"')}${careInput("cuRepeated","重复提问次数","","number",'required min="0" max="1000"')}${careInput("cuErrors","关键错误次数","","number",'required min="0" max="1000"')}${careSelect("cuCorrection","医生修订是否传入后续判断",{"":"请选择",yes:"已核实传入",no:"未传入或未验证"},"")}${careSelect("cuCompleted","是否完成场景",{"":"请选择",yes:"完成",no:"未完成"},"")}${careText("cuNote","观察记录与问题")}`,async()=>{await api("/care/trials",{encounter_id:p.id,scenario:careValue("cuScenario"),variant:careValue("cuVariant"),duration_seconds:Number(careValue("cuDuration")),repeated_questions:Number(careValue("cuRepeated")),critical_errors:Number(careValue("cuErrors")),corrections_applied:careValue("cuCorrection")==="yes",completed:careValue("cuCompleted")==="yes",note:careValue("cuNote")});});
 }
 
 /* Debounced versioned drafts. A conflict preserves the local copy and never overwrites a newer server draft. */
@@ -244,7 +257,7 @@ async function clearCareDraft(key) {
 
 document.addEventListener("change",event=>{
   if(event.target.id==="careFilter") {state.careFilter=event.target.value;render();}
-  if(event.target.id==="ctKind") {const referral=event.target.value==="referral";$("#ctHospitalField").hidden=!referral;$("#ctHospital").required=referral;}
+  if(["ctKind","ctHospital"].includes(event.target.id)) updateHospitalFields();
   if(event.target.id==="ceStatus") careEventFields();
   if(event.target.id==="cfKey" && event.target.value) $("#cfLabel").value=state.view.care.fact_templates[event.target.value].label;
 });

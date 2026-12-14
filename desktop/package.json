@@ -1,6 +1,6 @@
 {
   "name": "ruraldoc-desktop",
-  "version": "0.6.0",
+  "version": "0.7.2",
   "description": "RuralDoc 基层接诊工作台 Windows 诊所试用版",
   "main": "main.cjs",
   "author": "RuralDoc",
@@ -23,7 +23,7 @@
     "copyright": "RuralDoc",
     "asar": true,
     "directories": {
-      "output": "../releases/windows/0.6.0",
+      "output": "../releases/windows/0.7.2",
       "buildResources": "assets"
     },
     "files": [

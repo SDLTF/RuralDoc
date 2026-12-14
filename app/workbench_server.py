@@ -81,6 +81,8 @@ class Settings(BaseModel):
     clear_key: bool = False
     base_url: str = Field(default="https://api.deepseek.com", max_length=512)
     model: str = Field(default="deepseek-flash", min_length=1, max_length=100)
+    origin_coord: list[float] | None = Field(default=None, min_length=2, max_length=2)
+    review_model: str = Field(default="", max_length=100)
     cloud_consent: bool = False
     acknowledged: bool = False
 

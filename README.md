@@ -2,13 +2,13 @@
 
 RuralDoc 面向基层接诊场景，把患者信息、问诊记录、医学证据、诊所资源、真实医院和道路放到同一条工作流程中，帮助医生核实信息、比较去向并记录处置过程。
 
-当前工作区版本为 **v0.6.0 Windows 诊所试用版**。在持续照护 Agent 与并排接诊工作区上，新增独立 Windows 安装程序、首次设置、诊所自备模型密钥、练习／诊所空间隔离、备份恢复和升级保留数据。患者队列、当前病历与接诊助手同时可见；事实、任务与照护计划支持页内编辑。
+当前工作区版本为 **v0.7.2 Windows 诊所试用版**。工作台汇总优先事项、未完成接诊、待回结果和随访。引导问诊、现场复核和手动记录共用风险检查。医生可以查询本机记录、调整分栏宽度、批量核实资源。诊所转诊按核实过的起点计算，拒收自动建立跟进记录。右上角的显示菜单提供三种配色，详见 [v0.7.2](docs/releases/v0.7.2.md)。工作台改版说明见 [v0.7.1](docs/releases/v0.7.1.md)，接诊流程与升级说明见 [v0.7.0](docs/releases/v0.7.0.md)。
 
-Windows 客户使用 `RuralDoc-0.6.0-Windows-x64-Setup.exe` 安装，或完整解压便携 ZIP 后运行 `RuralDoc.exe`。无需安装 Python 或 Node.js。完整说明见 [Windows 使用指南](docs/windows/使用指南.html)。首版面向医生与诊所验证工作流程，未经临床有效性验证；安装包尚未配置 Authenticode 签名证书。
+Windows 客户使用 `RuralDoc-0.7.2-Windows-x64-Setup.exe` 安装，或完整解压便携 ZIP 后运行 `RuralDoc.exe`。无需安装 Python 或 Node.js。完整说明见 [Windows 使用指南](docs/windows/使用指南.html)。首版面向医生与诊所验证工作流程，未经临床有效性验证；安装包尚未配置 Authenticode 签名证书。
 
 ### Windows 构建与验收
 
-开发机需 Windows x64、Python 3.13、Node.js 24。执行 `./desktop/build.ps1`，生成安装包、便携 ZIP、使用指南与 SHA-256 清单，位于 `releases/windows/0.6.0/`。Python 与 Node 依赖分别锁定在 `requirements-desktop-lock.txt` 和 `desktop/package-lock.json`。GitHub Actions 的 `Build Windows trial release` 支持手动构建并保存制品，不自动公开发布。
+开发机需 Windows x64、Python 3.13、Node.js 24。执行 `./desktop/build.ps1`，生成安装包、便携 ZIP、使用指南与 SHA-256 清单，位于 `releases/windows/0.7.2/`。Python 与 Node 依赖分别锁定在 `requirements-desktop-lock.txt` 和 `desktop/package-lock.json`。GitHub Actions 的 `Build Windows trial release` 支持手动构建并保存制品，不自动公开发布。
 
 冻结服务验收：`.venv/Scripts/python.exe desktop/smoke_service.py build/desktop-backend/RuralDocService/RuralDocService.exe`。该检查以临时合成数据验证认证、离线研判、密钥保护、空间隔离、备份恢复与重启，不使用开发目录的 `.env` 或现有病历库。
 

@@ -70,6 +70,28 @@ def migrate(con):
         profile_for(con, patient)
     from .agent_state import materialize_executions
     materialize_executions(con)
+    tasks = e.rows(con, "care_task")
+    for item in tasks:
+        if item["kind"] != "referral" or item["status"] != "rejected" or item.get("followup_id"):
+            continue
+        # Do not reopen a historical transfer that subsequently completed.
+        if any(t["encounter_id"] == item["encounter_id"] and t["kind"] == "referral"
+               and t["status"] in {"arrived", "completed"}
+               and t.get("updated_at", "") >= item.get("updated_at", item["created_at"]) for t in tasks):
+            continue
+        follow_rejection(con, e.get(con, "encounter", item["encounter_id"]), item)
+
+
+def follow_rejection(con, patient, item):
+    if item.get("followup_id"):
+        return
+    follow = create_task(con, patient, dict(
+        kind="review", rejected_task_id=item["id"], owner=item.get("owner"),
+        due_at=e.now(), title="拒收后重新协调 · " + item.get("hospital_name", item["title"]),
+        note="核实后续安排并记录去向。拒收记录：" + (item.get("events") or [{}])[-1].get("note", ""),
+    ))
+    item["followup_id"] = follow["id"]
+    e.put(con, "care_task", item)
 
 
 def initial_facts(patient):
@@ -153,6 +175,7 @@ def cache_key(con, patient, mode):
             medical=medical_key(patient),
             mode=mode,
             model=config["DEEPSEEK_MODEL"],
+            **({"review_model": config["REVIEW_MODEL"]} if config.get("REVIEW_MODEL") else {}),
             provider=config["DEEPSEEK_BASE_URL"],
             pack=PACK_VERSION,
             rules=RULE_VERSION,
@@ -547,9 +570,12 @@ def create_task(con, patient, data):
         hospital = next(
             (h for h in hospitals if h["id"] == item.get("hospital_id")), None
         )
-        if not hospital:
-            raise e.WorkflowError("请选择已收录的真实院区。", "UNKNOWN_HOSPITAL", 422)
-        item["hospital_name"] = hospital["name"]
+        if hospital:
+            item["hospital_name"] = hospital["name"]
+        elif not item.get("hospital_id") and item.get("manual_hospital"):
+            item["hospital_name"] = item["manual_hospital"] + "（手工登记）"
+        else:
+            raise e.WorkflowError("请选择院区或手工登记接收单位。", "UNKNOWN_HOSPITAL", 422)
     e.put(con, "care_task", item)
     e.audit(con, patient["id"], "task", "建立" + item["title"], item["owner"])
     return item
@@ -567,6 +593,9 @@ def transition_task(con, item, data):
         )
     patient = e.get(con, "encounter", item["encounter_id"])
     from .agent_state import check_execution
+    if item.get("rejected_task_id") and status in {"completed", "cancelled"}:
+        if status == "cancelled" or not data.get("note", "").strip():
+            raise e.WorkflowError("请记录拒收后的协调结果或去向并完成跟进。", "DISPOSITION_REQUIRED")
     if status in {"in_progress", "completed"}:
         check_execution(con, patient, item)
     if status == "completed" and item["kind"] == "followup":
@@ -653,6 +682,8 @@ def transition_task(con, item, data):
     item.update(status=status, version=item["version"] + 1, updated_at=e.now())
     e.put(con, "care_task", item)
     e.audit(con, patient["id"], "task", item["title"] + " · " + status, data["note"])
+    if status == "rejected" and item["kind"] == "referral":
+        follow_rejection(con, patient, item)
     if status == "completed" and item["kind"] in {"check", "followup"}:
         identifier = "result_" + item["id"]
         item["result_fact_id"] = identifier

@@ -5,15 +5,26 @@ let realRoadPromise = null;
 let realPreviewSequence = 0;
 
 function realPreviewKey() {
-  return JSON.stringify([state.draft?.origin_coord, state.draft?.needs || []]);
+  return JSON.stringify([state.draft?.origin_source, state.draft?.origin_coord, state.draft?.needs || []]);
 }
 
 function realOriginUnsaved() {
   if (!state.view || state.draft?.referral_mode !== "real") return false;
-  return state.view.patient.referral_mode !== "real" || JSON.stringify(state.view.patient.origin_coord) !== JSON.stringify(state.draft.origin_coord);
+  return state.view.patient.referral_mode !== "real" || state.view.patient.origin_source !== state.draft.origin_source || JSON.stringify(state.view.patient.origin_coord) !== JSON.stringify(state.draft.origin_coord);
+}
+
+function routeBlockReason() {
+  if (state.data.desktop?.profile !== "clinic") return "";
+  const origin=state.draft.origin_coord;
+  if (!origin || !["clinic","visit"].includes(state.draft.origin_source)) return "尚未核实本次接诊起点";
+  const [s,w,n,e]=state.data.geography.bounds;
+  if (origin[0]<s || origin[0]>n || origin[1]<w || origin[1]>e) return "起点在当前路网范围外";
+  if (realOriginUnsaved()) return "请确认并保存本次起点";
+  return "";
 }
 
 async function ensureRealPreview() {
+  if (routeBlockReason()) return;
   const key = realPreviewKey();
   if (state.realRouteData?.key === key || state.realLoadingKey === key || state.realErrorKey === key) return;
   const sequence = ++realPreviewSequence;
@@ -21,6 +32,7 @@ async function ensureRealPreview() {
   try {
     const result = await api("/geography/preview", {
       origin_coord: state.draft.origin_coord,
+      origin_source: state.draft.origin_source || "unverified",
       needs: state.draft.needs || [],
     });
     if (sequence !== realPreviewSequence || key !== realPreviewKey()) return;
@@ -49,6 +61,7 @@ function setRealOrigin(coord) {
     toast("所选位置超出已下载的林芝城区路网。", true);
     return;
   }
+  state.draft.origin_source = "visit";
   state.draft.origin_coord = coord.map((x) => Number(x.toFixed(7)));
   state.realRouteData = null;
   state.realErrorKey = null;
@@ -69,9 +82,19 @@ function renderRealHospitals() {
   const selected = selectedRealHospital();
   const unsaved = !state.view || realOriginUnsaved();
   const locked = busy() || dialogueLocked();
+  const reason=routeBlockReason(), clinic=state.data.desktop?.profile==="clinic";
+  if (reason) {
+    const chosen=state.draft.origin_source==="visit" && state.draft.origin_coord && unsaved;
+    return `<div class="origin-notice"><h3>${h(reason)}</h3>
+      <p>未计算距离、路线或院区顺序。可直接登记联系情况，或在下方林芝八一城区地图点击实际起点。</p>
+      ${chosen?`<p>本次坐标 · WGS84 ${h(state.draft.origin_coord.join(", "))}</p><button class="button primary" data-action="save-origin" ${locked?"disabled":""}>核实并保存本次起点</button>`:""}
+      ${locked?'<p>问诊或研判结束后可修改起点。</p>':""}
+      <span class="hint">转诊协调记录位于地图下方。</span>
+      </div><section class="quiet-map"><div id="hospitalMap" aria-label="选择实际起点"></div></section>`;
+  }
   queueMicrotask(ensureRealPreview);
-  return `<div class="map-heading"><div><p>${h(geo.region)} · ${geo.hospital_count} 家医院 · ${state.view ? "当前接诊起点" : "示例接诊起点"}</p></div><div class="map-heading-actions"><button class="text-button" data-edit-origin ${locked ? "disabled" : ""}>${state.editingOrigin ? "结束起点调整" : "调整接诊起点"}</button><button class="text-button" data-nav="clinic" data-edit-patient>调整服务需求</button></div></div>
-  ${state.editingOrigin ? `<section class="origin-editor" aria-label="调整接诊起点"><div><p>点击已收录城区内的道路附近，设置接诊起点。</p><span class="hint">WGS84：${state.draft.origin_coord.map((x) => Number(x).toFixed(6)).join(", ")}</span></div><div class="origin-editor-actions"><button class="button secondary" data-action="reset-origin">恢复示例起点</button><button class="button primary" data-action="save-origin" ${locked ? "disabled" : ""}>保存到病历</button></div></section>` : ""}
+  return `<div class="map-heading"><div><p>${h(geo.region)} · ${geo.hospital_count} 家医院 · ${state.draft.origin_source==="visit"?"本次指定起点":clinic?"诊所已核实起点":"练习示例起点"}</p></div><div class="map-heading-actions"><button class="text-button" data-edit-origin ${locked ? "disabled" : ""}>${state.editingOrigin ? "结束起点调整" : "调整接诊起点"}</button><button class="text-button" data-nav="clinic" data-edit-patient>调整服务需求</button></div></div>
+  ${state.editingOrigin ? `<section class="origin-editor" aria-label="调整接诊起点"><div><p>点击已收录城区内的道路附近，设置接诊起点。</p><span class="hint">WGS84：${state.draft.origin_coord.map((x) => Number(x).toFixed(6)).join(", ")}</span></div><div class="origin-editor-actions">${clinic?"":'<button class="button secondary" data-action="reset-origin">恢复示例起点</button>'}<button class="button primary" data-action="save-origin" ${locked ? "disabled" : ""}>保存到病历</button></div></section>` : ""}
   <div class="quiet-map-layout">
     <aside class="hospital-picker" aria-label="候选医院">${state.realErrorKey === key ? `<p class="map-empty" role="alert">${h(state.realError)}</p><button class="text-button" data-retry-route>重新计算路线</button>` : !rows.length ? '<p class="map-empty" role="status">正在按真实道路计算路线…</p>' : rows.map((item) => `<button class="hospital-option" data-map-target="${h(item.id)}" aria-pressed="${selected?.id === item.id}"><strong>${h(item.name)}</strong><span class="hospital-distance">${item.distance_km === null ? "道路路径待核实" : item.distance_km.toFixed(2) + " km · 道路里程"}</span><span>${item.documented_match_count ? `${item.documented_match_count} 项所需服务有公开线索` : "所需服务待核实"}</span></button>`).join("")}<button class="text-button" data-detail="hospital" ${selected ? "" : "disabled"}>医院资料与地图来源 ↗</button></aside>
     <section class="quiet-map" aria-label="真实道路与转诊路线"><div id="hospitalMap" aria-label="林芝城区道路地图"></div><div class="map-footnote"><span>● 接诊起点 · 绿色实线为道路路线</span><span>虚线接驳需核实 · 道路快照</span></div></section>
@@ -93,10 +116,11 @@ async function drawRealMap() {
   const map = L.map("hospitalMap", { preferCanvas: true, attributionControl: true });
   state.map = map;
   map.attributionControl.addAttribution('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a>');
-  const origin = state.draft.origin_coord;
+  const picking=routeBlockReason();
+  const origin = !picking || (state.draft.origin_source==="visit" && realOriginUnsaved()) ? state.draft.origin_coord : null;
   const rows = state.realRouteData?.key === realPreviewKey() ? state.realRouteData.hospitals : geo.hospitals;
   const selected = rows.find((x) => x.id === state.selectedTarget) || rows[0];
-  const boundPoints = [origin, ...rows.map((x) => x.coord), ...(selected?.route?.points || [])];
+  const boundPoints = [...(origin?[origin]:[]), ...rows.map((x) => x.coord), ...(selected?.route?.points || [])];
   map.fitBounds(boundPoints, { padding: [45, 45], maxZoom: 15 });
   const [s, w, n, e] = geo.bounds;
   L.rectangle([[s, w], [n, e]], { weight: 1, color: "#8fa99e", fill: false, dashArray: "6 5", interactive: false }).addTo(map);
@@ -111,14 +135,14 @@ async function drawRealMap() {
       L.polyline([selected.route.hospital_road_coord, selected.coord], { color: "#b2772b", weight: 2, dashArray: "5 6", interactive: false }).addTo(map);
     }
   };
-  L.circleMarker(origin, { radius: 8, color: "white", fillColor: "#b2772b", fillOpacity: 1, weight: 3 })
+  if (origin) L.circleMarker(origin, { radius: 8, color: "white", fillColor: "#b2772b", fillOpacity: 1, weight: 3 })
     .addTo(map).bindTooltip("接诊起点", { permanent: true, direction: "bottom" });
   rows.forEach((item) => {
     L.circleMarker(item.coord, { radius: item.id === selected?.id ? 10 : 7, color: "white", fillColor: "#216d59", fillOpacity: 1, weight: 3, bubblingMouseEvents: false })
       .addTo(map).bindTooltip(h(item.name), { permanent: true, direction: "top" })
       .on("click", (event) => { L.DomEvent.stopPropagation(event); state.selectedTarget = item.id; render(); });
   });
-  if (state.editingOrigin) map.on("click", (event) => setRealOrigin([event.latlng.lat, event.latlng.lng]));
+  if (state.editingOrigin || picking) map.on("click", (event) => setRealOrigin([event.latlng.lat, event.latlng.lng]));
   try {
     if (!realRoads) {
       realRoadPromise ||= api("/geography/roads").catch((error) => { realRoadPromise = null; throw error; });
